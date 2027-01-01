@@ -163,6 +163,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 </style>
 <main id="histv" class="tab">
 <h1>Histórico</h1><section class="card" id="tots"></section>
+<section class="card"><h3>Backup</h3><p class="m" id="bki" style="margin:6px 0 12px"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="bks" class="cta">Salvar backup</button><button id="bkr">Restaurar</button></div><input id="bkf" type="file" accept=".json,application/json" hidden><div id="bkq" hidden style="margin-top:12px"><p id="bkt"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button id="bky" class="cta">Restaurar agora</button><button id="bkn">Cancelar</button></div></div><p id="bkm" role="status" style="margin-top:10px;font-weight:600"></p></section>
 <section class="card"><h3>Adicionar treino feito fora do app</h3><form id="add" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><label class="m">Distância (km)<input id="akm" inputmode="decimal" placeholder="1,0" required></label><label class="m">Tempo (min:s)<input id="amin" inputmode="text" placeholder="8:30" required></label><label class="m" style="grid-column:1/-1">Dia<input id="aday" type="date" required></label><button style="grid-column:1/-1">Adicionar</button></form><p id="amsg" role="status" class="m"></p></section><div id="hist"></div>
 </main>
 
@@ -342,14 +343,14 @@ function end(){
   sleep();gpsOff();s=null;save('sess2',null);say('');
   if(km<.005||t<1){view('home');home();return say(x.man?'Nada para salvar: o treino ainda não tinha começado.':'Nada para salvar: o GPS não registrou movimento.')}
   const now=Date.now(),h={at:now,d:new Date(now).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t,km,m:x.m,r:c.r,w:c.w,goal:c.km,walk:c.walk,wu,est};
-  if(pts.length>2){save('last',pts);save('lastAt',now)}
+  if(pts.length>2)gravaRota(now,pts);
   hist.unshift(h);hist=hist.slice(0,1000);save('hist',hist);home();detail(h);
 }
 const name=h=>h.add?'Treino adicionado':h.walk?'Caminhada':(h.km||5)>=(h.goal||5)?`${h.goal||5} km completos`:h.wu?'Aquecimento':'Treino parcial';
 let cur=null;
 function detail(h){
   cur=h;$('del').textContent='Excluir treino';
-  const km=h.km||5,p=h.t/km,ok=p<=MAX,full=!h.walk&&!h.add&&km>=(h.goal||5),LIM=lim(h.goal||5),P=h.at&&load('lastAt',0)==h.at?load('last',[]):[];
+  const km=h.km||5,p=h.t/km,ok=p<=MAX,full=!h.walk&&!h.add&&km>=(h.goal||5),LIM=lim(h.goal||5),P=rota=h.at?lerRota(h.at):[];
   $('sd').textContent=h.at?new Date(h.at).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}):h.d;
   $('st').textContent=name(h);
   $('vd').className=h.walk?'m':ok?'ok':'bad';$('vd').textContent=h.walk?'Conta para a meta do mês':full?(ok?`${f(LIM-h.t)} abaixo do limite de ${f(LIM)}`:`${f(h.t-LIM)} acima do limite de ${f(LIM)}`):`Pace ${ok?'dentro do':'acima do'} limite de ${f(MAX)}`;
@@ -390,7 +391,26 @@ function home(){
   const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-wd).getTime(),best=Math.min(...hist.filter(h=>!h.walk&&(h.km||5)>=5).map(h=>h.t));
   $('tots').innerHTML=[[k2(hist.filter(h=>h.at>=mon).reduce((a,h)=>a+h.km,0)),'km na semana'],[hist.length,hist.length==1?'treino':'treinos'],[isFinite(best)?f(best):'-:--','melhor 5 km']].map(a=>`<div><b class="n">${a[0]}</b><span class="m">${a[1]}</span></div>`).join('');
   $('hist').innerHTML=hist.length?hist.map((h,i)=>{const km=h.km||5;return`<button class="hi" data-i="${i}"><span class="row"><b>${name(h)}</b><span class="m">${h.d}</span></span><div><span><b class="n">${k2(km)}</b><span class="m">km</span></span><span><b class="n">${f(h.t)}</b><span class="m">tempo</span></span><span><b class="n ${h.walk?'':h.t/km<=MAX?'ok':'bad'}">${f(h.t/km)}</b><span class="m">pace médio</span></span></div></button>`}).join(''):'<section class="card"><h3>Nenhum treino ainda</h3><p class="m" style="margin-top:6px">Seus treinos ficam guardados só neste aparelho.</p></section>';
+  const bk=load('bk',0),nv=hist.filter(h=>(h.at||0)>bk&&!h.add||h.add&&(h.cri||0)>bk).length;
+  $('bki').textContent=!bk?'Você ainda não fez backup. Treinos e planos estão só neste iPhone.':`Último backup em ${new Date(bk).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}. ${nv?`${nv} ${nv==1?'treino novo':'treinos novos'} desde então.`:'Nenhum treino novo desde então.'}`;
   save('cfg4',c);planos();
+}
+// cada treino precisa de um horário único, usado no backup e no mapa
+{const vi=new Set();let mu=0;for(const h of hist){if(!h.at){const m=/(\d\d)\/(\d\d)/.exec(h.d||'');h.at=+(m?new Date(new Date().getFullYear(),m[2]-1,+m[1],12):new Date());mu=1}while(vi.has(h.at)){h.at+=1000;mu=1}vi.add(h.at)}if(mu)save('hist',hist)}
+// percursos: só as diferenças entre pontos, uns 1,6 KB por km
+let rota=[];
+const gravaRota=(at,P)=>{let a=0,b=0,t=0;const o=[];for(const[x,y,z]of P){const u=Math.round(x*1e5),v=Math.round(y*1e5),w=Math.round(z/1000);o.push(u-a,v-b,w-t);a=u;b=v;t=w}try{localStorage.setItem('rota:'+at,o.join(','))}catch{}};
+const abreRota=txt=>{const o=(txt||'').split(',').map(Number),P=[];let a=0,b=0,t=0;for(let i=0;i+2<o.length;i+=3){a+=o[i];b+=o[i+1];t+=o[i+2];P.push([a/1e5,b/1e5,t*1000])}return P},txtRota=at=>{try{return localStorage.getItem('rota:'+at)||''}catch{return ''}},lerRota=at=>abreRota(txtRota(at));
+if(load('lastAt',0)){const l=load('last',[]);if(l.length>2)gravaRota(load('lastAt',0),l);try{localStorage.removeItem('last');localStorage.removeItem('lastAt')}catch{}}
+// backup: um arquivo com treinos, percursos, planos e ajustes
+const pac=()=>{const rotas={};for(const h of hist)if(h.at&&txtRota(h.at))rotas[h.at]=txtRota(h.at);return{app:'corre-5km',versao:1,em:Date.now(),hist,planos:plans,ativo,ajustes:{warm:c.warm,gps:c.gps},rotas}};
+const num=(v,lo,hi)=>typeof v=='number'&&isFinite(v)&&v>=lo&&v<=hi;
+function confere(b){
+  if(!b||b.app!='corre-5km'||!Array.isArray(b.hist)||!Array.isArray(b.planos))return null;
+  const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.add?{add:true}:{})}));
+  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{})}));
+  const R={};for(const h of H){const x=b.rotas?.[h.at];if(typeof x=='string'&&/^[-\d,]+$/.test(x))R[h.at]=x}
+  return{hist:H,planos:L,ativo:b.ativo,rotas:R,ajustes:b.ajustes||{},em:b.em};
 }
 // ---------- planos: lista e edição
 const rasc=()=>E&&!E.id,foto=P=>JSON.stringify([P.nome,P.ini,P.fim,P.meta,P.pace,P.dias.map(Number),P.r||0,P.r?P.w:0]),mudou=()=>!!E&&(!E.id||foto(E)!=E.orig);
@@ -446,7 +466,7 @@ function draw(){
   if(Date.now()-lastSave>3000){lastSave=Date.now();save('sess2',{...s,c,at:lastSave})}
 }
 function gpx(){
-  const P=load('last',[]),iso=a=>new Date(a[2]).toISOString(),d=new Date(P[0][2]),nm=`corrida-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.gpx`;
+  const P=rota,iso=a=>new Date(a[2]).toISOString(),d=new Date(P[0][2]),nm=`corrida-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.gpx`;
   const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Corre 5 km" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>${iso(P[0])}</time></metadata><trk><name>Corre e caminha</name><type>running</type><trkseg>\n${P.map(a=>`<trkpt lat="${a[0]}" lon="${a[1]}"><time>${iso(a)}</time></trkpt>`).join('\n')}\n</trkseg></trk></gpx>`;
   const u=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'})),l=document.createElement('a');l.href=u;l.download=nm;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
@@ -457,8 +477,25 @@ $('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep()
 $('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
 $('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==c.km?end():split(n,t)};
 $('stop').onclick=end;
-$('del').onclick=()=>{if($('del').textContent!='Toque de novo para excluir'){$('del').textContent='Toque de novo para excluir';return}hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at&&load('lastAt',0)==cur.at){save('last',[]);save('lastAt',0)}home();view('hist')};
+$('del').onclick=()=>{if($('del').textContent!='Toque de novo para excluir'){$('del').textContent='Toque de novo para excluir';return}hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{localStorage.removeItem('rota:'+cur.at)}catch{}home();view('hist')};
 $('ok').onclick=()=>view('hist');
+const baixa=F=>{const u=URL.createObjectURL(F),l=document.createElement('a');l.href=u;l.download=F.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+const bkok=()=>{save('bk',Date.now());home();$('bkm').textContent='Backup gerado. Confira se ele está em Arquivos.'};
+$('bks').onclick=async()=>{
+  const F=new File([JSON.stringify(pac())],`corre5km-backup-${iso(new Date())}.json`,{type:'application/json'});$('bkm').textContent='';
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)&&navigator.canShare?.({files:[F]}))try{await navigator.share({files:[F]});return bkok()}catch(e){if(e.name=='AbortError'){$('bkm').textContent='Backup cancelado. Nada foi salvo.';return}}
+  baixa(F);bkok()};
+let bkp=null;$('bkr').onclick=()=>{$('bkf').value='';$('bkf').click()};
+$('bkf').onchange=async()=>{const F=$('bkf').files[0];if(!F)return;$('bkm').textContent='';$('bkq').hidden=true;
+  try{bkp=confere(JSON.parse(await F.text()))}catch{bkp=null}$('bkf').value='';
+  if(!bkp){$('bkm').textContent='Esse arquivo não é um backup do app.';return}
+  $('bkt').textContent=`Backup${num(bkp.em,1e12,4e12)?' de '+new Date(bkp.em).toLocaleDateString('pt-BR'):''} com ${bkp.hist.length} ${bkp.hist.length==1?'treino':'treinos'} e ${bkp.planos.length} ${bkp.planos.length==1?'plano':'planos'}. Ele se junta ao que já está aqui. Planos iguais voltam à versão do backup.`;$('bkq').hidden=false};
+$('bkn').onclick=()=>{bkp=null;$('bkq').hidden=true};
+$('bky').onclick=()=>{if(!bkp)return;const H=new Map(hist.map(h=>[h.at||h.d+h.t,h]));bkp.hist.forEach(h=>H.set(h.at,h));hist=[...H.values()].sort((a,b)=>(b.at||0)-(a.at||0));save('hist',hist);
+  const M=new Map(plans.map(a=>[a.id,a]));bkp.planos.forEach(a=>M.set(a.id,a));plans=[...M.values()];if(bkp.planos.some(a=>a.id==bkp.ativo))ativo=bkp.ativo;grava();
+  for(const k in bkp.rotas)try{localStorage.setItem('rota:'+k,bkp.rotas[k])}catch{}
+  if(typeof bkp.ajustes.warm=='boolean')c.warm=bkp.ajustes.warm;if(typeof bkp.ajustes.gps=='boolean')c.gps=bkp.ajustes.gps;
+  c.ov='';E=null;bkp=null;$('bkq').hidden=true;home();$('bkm').textContent='Backup restaurado.'};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');if(!mudou())E=null;home();view(b.dataset.t)}};
 $('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
@@ -495,7 +532,7 @@ $('cal').onclick=e=>{const q=+e.target.closest('button')?.dataset.p;if(q&&E.id==
 $('aday').value=iso(new Date());
 $('add').onsubmit=e=>{e.preventDefault();const km=parseFloat($('akm').value.replace(',','.')),q=$('amin').value.trim().split(/[:.,]/).map(Number),t=q.length==3?q[0]*3600+q[1]*60+q[2]:q[0]*60+(q[1]||0),[Y,M,d]=$('aday').value.split('-').map(Number),x=new Date(Y,M-1,d,12);
   if(!(km>0&&km<=100)||!(t>0)||isNaN(x)||day(x)>new Date())return $('amsg').textContent='Confira a distância, o tempo (ex.: 8:30) e o dia.';
-  hist.push({at:+x,d:x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t,km,m:[],goal:km,add:true});hist.sort((a,b)=>(b.at||0)-(a.at||0));save('hist',hist);$('akm').value=$('amin').value='';home();$('amsg').textContent='Adicionado. Já conta na meta do mês.'};
+  let at=+x;while(hist.some(h=>h.at==at))at+=1000;hist.push({at,d:x.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t,km,m:[],goal:km,add:true,cri:Date.now()});hist.sort((a,b)=>(b.at||0)-(a.at||0));save('hist',hist);$('akm').value=$('amin').value='';home();$('amsg').textContent='Adicionado. Já conta na meta do mês.'};
 au.onpause=au.onplay=draw;au.onended=()=>{if(s)say('Os bipes acabaram. Encerre o treino.')};
 view('home');
 const old=load('sess2',null);if(old&&Date.now()-old.at<7.2e6){c={km:5,...old.c};s={...old,live:false};SPAN=Math.max(3600,Math.ceil(c.km*MAX*1.25));view('run');say('Treino interrompido. Toque em Continuar.')}
