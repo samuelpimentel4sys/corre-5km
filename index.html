@@ -137,7 +137,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <p style="margin:14px 0 8px">Duração</p><div id="dur" class="ch"></div>
 <div class="dt"><label class="m">Começa<input id="ini" type="date"></label><label class="m">Termina<input id="fim" type="date"></label></div>
 <p style="margin:16px 0 8px">Dias de treino</p><div id="dias"></div>
-<div class="set" style="margin-top:14px"><span>Meta total</span><div class="stp g"><button id="g-" aria-label="Diminuir meta">−</button><b id="gv" class="n"></b><button id="g+" aria-label="Aumentar meta">+</button></div></div>
+<div class="set" style="margin-top:14px"><span>Meta total<br><span class="m" id="gi"></span></span><div class="stp g"><button id="g-" aria-label="Diminuir meta">−</button><b id="gv" class="n"></b><button id="g+" aria-label="Aumentar meta">+</button></div></div>
 <div class="set"><span>Pace limite<br><span class="m">média por km</span></span><div class="stp g"><button id="p-" aria-label="Pace mais rápido">−</button><b id="pv" class="n"></b><button id="p+" aria-label="Pace mais lento">+</button></div></div>
 <label class="m" style="display:block;border-top:1px solid var(--line);padding-top:12px">Nome (opcional)<input id="nome" maxlength="40" autocomplete="off"></label>
 </section>
@@ -261,7 +261,7 @@ function mix(P){
 // reparte o que falta entre os dias escolhidos: começa leve, alterna curto e longo
 function schedule(P,now=new Date()){
   const a=dia(P.ini),b=dia(P.fim),t0=day(now),hs=hist.filter(h=>val(h)&&h.at>=+a&&h.at<+day(b,1)),ats=hist.filter(h=>h.at).map(h=>h.at),first=ats.length?day(new Date(Math.min(...ats))):t0,ini=first>a?first:a;
-  const peso=x=>[1,.8,1.1,.8,1,1.25,.95][(x.getDay()+6)%7]*(.6+.6*Math.min(1,Math.max(0,(x-first)/864e5)/14))*(x-first<1.5*864e5?.7:1);
+  const peso=x=>P.k?1:[1,.8,1.1,.8,1,1.25,.95][(x.getDay()+6)%7]*(.6+.6*Math.min(1,Math.max(0,(x-first)/864e5)/14))*(x-first<1.5*864e5?.7:1);
   const sum=soma(hs),tt=hs.reduce((a,h)=>a+h.t,0),fut=[];let wp=0,wt=0;
   for(let x=a;x<=b;x=day(x,1)){if(x<ini&&x<t0||!P.dias[(x.getDay()+6)%7])continue;const q=peso(x);wt+=q;if(x<t0||+x==+t0&&kmOn(x)>=1)wp+=q;else fut.push({x,q,km:0})}
   const L=Math.ceil(Math.max(0,P.meta-sum)-.05),W=fut.reduce((a,z)=>a+z.q,0);
@@ -408,12 +408,12 @@ const num=(v,lo,hi)=>typeof v=='number'&&isFinite(v)&&v>=lo&&v<=hi;
 function confere(b){
   if(!b||b.app!='corre-5km'||!Array.isArray(b.hist)||!Array.isArray(b.planos))return null;
   const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.add?{add:true}:{})}));
-  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{})}));
+  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k)}:{})}));
   const R={};for(const h of H){const x=b.rotas?.[h.at];if(typeof x=='string'&&/^[-\d,]+$/.test(x))R[h.at]=x}
   return{hist:H,planos:L,ativo:b.ativo,rotas:R,ajustes:b.ajustes||{},em:b.em};
 }
 // ---------- planos: lista e edição
-const rasc=()=>E&&!E.id,foto=P=>JSON.stringify([P.nome,P.ini,P.fim,P.meta,P.pace,P.dias.map(Number),P.r||0,P.r?P.w:0]),mudou=()=>!!E&&(!E.id||foto(E)!=E.orig);
+const rasc=()=>E&&!E.id,foto=P=>JSON.stringify([P.nome,P.ini,P.fim,P.meta,P.pace,P.dias.map(Number),P.r||0,P.r?P.w:0,P.k||0]),mudou=()=>!!E&&(!E.id||foto(E)!=E.orig);
 function planos(){
   $('barra').className=E?'on':'';$('pl').hidden=!!E;$('ed').hidden=!E;const hj=iso(new Date());
   if(!E){
@@ -429,9 +429,10 @@ function planos(){
   $('dias').innerHTML=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>`<button data-i="${i}" aria-pressed="${!!P.dias[i]}">${d}</button>`).join('');
   $('gv').textContent=P.meta+' km';$('pv').textContent=f(P.pace);
   $('sug').hidden=!P.r;$('rv').textContent=M.walk?'–':f(M.r);$('wv').textContent=M.walk?'sempre':f(M.w);$('wi').textContent=`a ${f(WP)} por km`;
-  $('rr').textContent=M.walk?'só caminhada':f(M.rp)+' /km';$('kv').textContent=Q.n?one(Q.med):'–';$('ki').textContent=Q.n?(Q.min==Q.max?'todos iguais':`varia de ${Q.min} a ${Q.max}`):'';$('nt').textContent=Q.n;
+  $('rr').textContent=M.walk?'só caminhada':f(M.rp)+' /km';$('kv').textContent=Q.n?one(Q.med):'–';$('ki').textContent=P.k?(Q.min==Q.max&&Q.max==P.k?'fixo, todos iguais':`de ${Q.min} a ${Q.max}, para compensar`):Q.n?(Q.min==Q.max?'todos iguais':`varia de ${Q.min} a ${Q.max}`):'';$('gi').textContent=P.k?'soma dos treinos':'fixa';$('nt').textContent=Q.n;
+  const og=P.id&&plans.find(a=>a.id==P.id),nt=P.k&&og&&og.meta!=P.meta?`O total passou de ${og.meta} para ${P.meta} km.`:'';
   const av=E.msg||(P.fim<hj?'':Q.sobra>0?`Não cabe: faltariam ${Q.sobra} km. Marque mais dias, aumente o prazo ou reduza a meta.`:M.hard?(P.r?`Para fechar ${f(M.goal)} assim, você teria que correr a ${f(M.rp)}, mais rápido que seu ritmo confortável (${f(RP)}). Corra por mais tempo ou caminhe menos.`:'Esse pace está acima do seu ritmo atual. Suba o limite ou espere ganhar fôlego.'):Q.max>6?`Há treinos de até ${Q.max} km, pesado para quem está voltando. Marque mais dias, aumente o prazo ou reduza a meta.`:P.dias.every(Boolean)?'Sem nenhum dia de descanso, o risco de lesão sobe. Deixe ao menos um.':'');
-  $('avi').className=av?'bad':'m';$('avi').style.fontWeight=av?600:400;$('avi').textContent=av||(M.walk?'Nesse pace, caminhar rápido já basta.':P.r?`Intervalo escolhido por você. A média fecha em ${f(M.goal)}.`:`Intervalo mais leve que fecha a média em ${f(M.goal)}, pouco abaixo do limite.`);E.msg='';
+  $('avi').className=av?'bad':'m';$('avi').style.fontWeight=av?600:400;$('avi').textContent=[nt,av].filter(Boolean).join(' ')||(M.walk?'Nesse pace, caminhar rápido já basta.':P.r?`Intervalo escolhido por você. A média fecha em ${f(M.goal)}.`:`Intervalo mais leve que fecha a média em ${f(M.goal)}, pouco abaixo do limite.`);E.msg='';
   // calendário, um mês por vez
   const m1=new Date(a.getFullYear(),a.getMonth(),1),m2=new Date(b.getFullYear(),b.getMonth(),1),hjm=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   if(!mesV)mesV=hjm;if(mesV<m1)mesV=m1;if(mesV>m2)mesV=m2;const y=mesV.getFullYear(),mo=mesV.getMonth();
@@ -499,7 +500,7 @@ $('bky').onclick=()=>{if(!bkp)return;const H=new Map(hist.map(h=>[h.at||h.d+h.t,
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');if(!mudou())E=null;home();view(b.dataset.t)}};
 $('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
-const mud=()=>home();
+const mud=()=>{if(E.k){const Q=schedule(E);if(Q.vagas)E.meta=Math.max(1,Math.floor(Q.sum+1e-6)+E.k*Q.vagas);E.auto=false}home()};
 const abre=P=>{E=P&&{...P,dias:[...P.dias],orig:P.id?foto(P):''};mesV=null;home();scrollTo(0,0)};
 $('lista').onclick=e=>{const b=e.target.closest('button');if(b)abre(plans.find(a=>a.id==b.dataset.id))};
 $('volta').onclick=()=>{if(mudou()&&$('volta').textContent!='Sair sem salvar?'){$('volta').textContent='Sair sem salvar?';return}abre(null)};
@@ -511,18 +512,18 @@ $('dur').onclick=e=>{const b=e.target.closest('button');if(b)prazo(E.ini,iso(fim
 $('ini').onchange=()=>{const v=$('ini').value;if(!v)return home();const n=dias(E),i=DUR.findIndex((_,i)=>iso(fimDe(dia(E.ini),i))==E.fim);prazo(v,iso(i<0?day(dia(v),n-1):fimDe(dia(v),i)))};
 $('fim').onchange=()=>prazo(E.ini,$('fim').value);
 $('nome').oninput=()=>{E.nome=$('nome').value.trim();mud()};
-$('dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(E.dias[i]&&E.dias.filter(Boolean).length==1)return;E.dias[i]=E.dias[i]?0:1;E.tir=[];mud();$('dias').children[i].focus()};
-const ad=(k,d,lo,hi)=>()=>{E[k]=Math.min(hi,Math.max(lo,E[k]+d));if(k=='meta')E.auto=false;mud()};
+$('dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(E.dias[i]&&E.dias.filter(Boolean).length==1)return;E.dias[i]=E.dias[i]?0:1;mud();$('dias').children[i].focus()};
+const ad=(k,d,lo,hi)=>()=>{E[k]=Math.min(hi,Math.max(lo,E[k]+d));if(k=='meta'){E.auto=false;delete E.k;E.meta=Math.round(E.meta/5)*5||5}mud()};
 $('g-').onclick=ad('meta',-5,5,1000);$('g+').onclick=ad('meta',5,5,1000);$('p-').onclick=ad('pace',-5,300,720);$('p+').onclick=ad('pace',5,300,720);
 // mexer em correr ou caminhar recalcula o ritmo da corrida
 const iv=(k,d,lo,hi)=>()=>{const M=mix(E),z={r:M.r,w:M.w};z[k]=Math.min(hi,Math.max(lo,z[k]+d));E.r=z.r;E.w=z.w;mud()};
 $('r-').onclick=iv('r',-30,30,1200);$('r+').onclick=iv('r',30,30,1200);$('w-').onclick=iv('w',-30,30,300);$('w+').onclick=iv('w',30,30,300);
 $('sug').onclick=()=>{delete E.r;delete E.w;mud()};
-// mexer em km por treino recalcula quantos dias da semana
-const km1=sobe=>()=>{const n0=schedule(E).vagas,d=[...E.dias];const tir=[...(E.tir||[])];for(const i of sobe?[1,3,6,0,4,2,5]:[...tir].reverse().concat([5,2,0,6,3,1,4])){if(!!d[i]!=sobe||sobe&&d.filter(Boolean).length==1)continue;d[i]=sobe?0:1;sobe?tir.push(i):tir.includes(i)&&tir.splice(tir.indexOf(i),1);const Q=schedule({...E,dias:d});if(Q.vagas!=n0&&Q.vagas){if(Q.sobra>0){E.msg='Com menos dias, os treinos passariam de 10 km. Reduza a meta ou aumente o prazo.';return home()}E.dias=d;E.tir=tir;return mud()}}E.msg=sobe?'Já está no mínimo de dias.':'Você já treina todos os dias. Para treinos menores, reduza a meta ou aumente o prazo.';home()};
-$('k+').onclick=km1(true);$('k-').onclick=km1(false);
+// mexer em km por treino fixa os km e recalcula a meta total
+const km1=d=>()=>{const Q=schedule(E);if(!Q.vagas){E.msg='Não há dias de treino restantes neste período.';return home()}const v=E.k||Q.med;E.k=Math.min(10,Math.max(1,d>0?Math.floor(v+1e-6)+1:Math.ceil(v-1e-6)-1));mud()};
+$('k+').onclick=km1(1);$('k-').onclick=km1(-1);
 $('m-').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()-1,1);planos()};$('m+').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()+1,1);planos()};
-$('criar').onclick=()=>{if(!mudou())return;const hj=iso(new Date()),{id,nome,ini,fim,meta,pace,dias,r,w}=E,P={id:id||Date.now(),nome,ini,fim,meta,pace,dias,...(r?{r,w}:{})};
+$('criar').onclick=()=>{if(!mudou())return;const hj=iso(new Date()),{id,nome,ini,fim,meta,pace,dias,r,w,k}=E,P={id:id||Date.now(),nome,ini,fim,meta,pace,dias,...(r?{r,w}:{}),...(k?{k}:{})};
   if(id){plans=plans.map(a=>a.id==id?P:a);if(id==ativo)c.ov=''}else{plans.push(P);const at=plans.find(a=>a.id==ativo);if(!at||at.fim<hj)ativo=P.id}
   grava();abre(null)};
 $('usar').onclick=()=>{ativo=E.id;c.ov='';grava();home();scrollTo(0,0)};
