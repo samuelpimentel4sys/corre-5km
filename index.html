@@ -3,126 +3,192 @@
 <head>
 <meta charset="utf-8">
 <title>Corre 5 km</title>
-<meta name="description" content="Timer corre/caminha de 5 km com bipes, GPS e pace ao vivo.">
+<meta name="description" content="Treino de 5 km corre e caminha com bipes, GPS, pace ao vivo, plano semanal e histórico.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Corre 5 km">
-<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="stylesheet" href="leaflet.css">
 <style>
-:root{color-scheme:light;--ink:#14110f;--mut:#5f5853;--line:#e6e1dd;--run:#cf3a14;--walk:#0f5f9e;--warm:#5b4a86;--ok:#14703b;--bad:#b3261e}
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f6,#0c0c0e);--card:light-dark(#fff,#19191d);--ink:light-dark(#111114,#f5f5f7);--mut:light-dark(#62626b,#a2a2ad);--line:light-dark(#e7e7ec,#2b2b31);--fill:light-dark(#eeeef2,#27272d);--acc:#d9400a;--acct:light-dark(#c43a08,#ff7a45);--blue:#1f6fd6;--blues:light-dark(#8fbcf5,#3d78c4);--ok:light-dark(#137a3e,#45d483);--bad:light-dark(#c02626,#ff7b72);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,p,ul{margin:0;padding:0}h1,h2,.n,button{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700}
-h1{font-size:44px;line-height:1}h2{font-size:28px;line-height:1.1}
-.n{font-variant-numeric:tabular-nums;line-height:.95;display:block}
-.l{font-weight:600;font-size:15px;color:var(--mut);display:block}
-button{font-size:20px;min-height:50px;border:0;border-radius:12px;padding:8px 18px;background:#f1edea;color:var(--ink);cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid #f2b705;outline-offset:2px}button:disabled{opacity:.5}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.025em}h2{font-size:20px;letter-spacing:-.015em}h3{font-size:17px;letter-spacing:-.01em}
+.n{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
+.m{color:var(--mut);font-size:14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+button{font-family:inherit;font-weight:600;font-size:16px;line-height:1.2;min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--fill);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{opacity:.75}button:focus-visible{outline:3px solid #5aa2ff;outline-offset:2px}
+.pri{background:var(--acc);color:#fff;border-radius:999px;min-height:56px;font-size:18px;width:100%}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-top:14px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 [hidden]{display:none!important}
-main{max-width:520px;margin:auto}.pad{padding:22px 18px}
-body:not([data-v=home]) #home,body:not([data-v=run]) #run,body:not([data-v=sum]) #sum{display:none}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{max-width:520px;margin:auto;display:none}
+.tab{padding:calc(var(--top) + 20px) 16px calc(var(--bot) + 170px)}
+[data-v=home] #home,[data-v=plan] #plan,[data-v=hist] #histv,[data-v=sum] #sum{display:block}[data-v=run] #run{display:flex}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body data-v="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-run" viewBox="0 0 24 24"><circle cx="15" cy="4" r="2"/><path d="M7 9l4-2 4 2 1 3 3 1M11 7l-1 6 4 3v5M10 13l-2 4H4"/></symbol>
+<symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14" fill="currentColor"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+</defs></svg>
 
 <style>
-#hero{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 26px) 18px 28px;text-align:center}
-#hero p{color:#d9d2cc}
-#go{width:176px;height:176px;border-radius:50%;background:var(--run);color:#fff;font-size:42px;margin:24px auto 18px;display:block;box-shadow:0 0 0 10px #ffffff1c}
-#plan{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:14px 0 6px}
-#plan i{background:var(--run)}#plan i.w{background:#4b9fe0}
-.set{display:grid;grid-template-columns:minmax(0,1fr) 50px 66px 50px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.set .n{text-align:center;font-size:28px}.set small{display:block;color:var(--mut);font-size:14px}
-.set button{padding:0;font-size:26px}
-.sw{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font:400 16px Barlow,system-ui,sans-serif;text-align:left}
-.sw i{flex:none;width:52px;height:30px;border-radius:15px;background:#8d8580;position:relative}
-.sw i::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .15s}
-.sw[aria-checked=true] i{background:var(--ok)}.sw[aria-checked=true] i::after{left:25px}
-.wk{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.wk small{display:block;color:var(--mut)}#hist{list-style:none}#hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-#home h2{margin-top:30px}#home h2:first-child{margin-top:0}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:18px;text-align:center}
+#week span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+#week b{display:grid;place-items:center;width:38px;height:38px;margin:auto;border-radius:50%;font-size:15px;font-weight:600}
+#week .t b{background:var(--ink);color:var(--bg)}#week .d b{background:var(--ok);color:var(--card)}
+#week i{display:block;width:6px;height:6px;border-radius:50%;margin:6px auto 0;background:transparent}#week i.r{background:var(--acc)}#week i.w{background:var(--blue)}
+.prof{display:flex;align-items:flex-end;gap:2px;height:84px;margin:18px 0 8px}
+.prof i{border-radius:3px;background:var(--acc);height:100%}.prof i.w{background:var(--blues);height:42%}.prof i.a{background:var(--line);height:26%}
+#facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}#facts .n{font-size:25px;display:block;margin-bottom:3px}
+.step{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.step u{width:10px;height:32px;border-radius:5px;background:var(--acc)}.step u.w{background:var(--blues)}.step u.a{background:var(--line)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.stp{display:grid;grid-template-columns:44px 56px 44px;align-items:center;text-align:center;flex:none}.stp button{padding:0;font-size:22px;border-radius:50%}
+.sw{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border-radius:0;border-top:1px solid var(--line);padding:13px 0;font-weight:400;text-align:left}
+.sw i{flex:none;width:51px;height:31px;border-radius:16px;background:light-dark(#8e8e98,#55555e);position:relative}
+.sw i::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.sw[aria-checked=true] i{background:#178a47}.sw[aria-checked=true] i::after{left:22px}
+#start{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 64px);padding:10px 16px;max-width:520px;margin:auto;z-index:5}
+#start .pri{box-shadow:0 8px 24px #0004}
+#tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--bot);z-index:6}
+#tabs div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
+#tabs button{background:none;min-height:64px;font-size:13px;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:4px;border-radius:0}
+#tabs button[aria-current=page]{color:var(--acct)}
+[data-v=run] #tabs,[data-v=sum] #tabs,body:not([data-v=home]) #start{display:none}
+#hmsg:not(:empty){margin-top:14px;font-weight:600;color:var(--bad)}
 </style>
-<main id="home">
-<div id="hero">
-<h1>5 km em até 44:30</h1><p>Pace médio de no máximo 8:54 por km</p>
-<button id="go">Iniciar</button>
-<div id="plan" aria-hidden="true"></div><p id="plant"></p>
-<p id="hmsg" role="status" style="color:#ffd76a;font-weight:600;margin-top:8px"></p>
-</div>
-<div class="pad">
-<h2>Treino</h2>
-<div class="set"><div>Correr<small id="rp"></small></div><button id="r-" aria-label="Correr menos">−</button><b id="rv" class="n"></b><button id="r+" aria-label="Correr mais">+</button></div>
-<div class="set"><div>Caminhar<small>passo rápido, 11:00 por km</small></div><button id="w-" aria-label="Caminhar menos">−</button><b id="wv" class="n"></b><button id="w+" aria-label="Caminhar mais">+</button></div>
-<button class="sw" id="warm" role="switch"><span>Aquecer 5 min antes (não conta nos 5 km)</span><i></i></button>
-<button class="sw" id="gps" role="switch"><span>Medir pelo GPS (desligue na esteira)</span><i></i></button>
-<button id="test" style="width:100%;margin-top:14px">Testar os bipes</button>
-<p style="margin-top:10px">3 agudos: corra. 2 graves: caminhe. 1 bem longo: chegou aos 44:30. Deixe a tela acesa durante o treino.</p>
-<h2>Ficha de segunda a sexta</h2>
-<p style="margin-top:6px">Seg, qua e sex: 5 km com bipes. Ter e qui: caminhada leve de 5 km.</p>
+<main id="home" class="tab">
+<p class="m" id="today"></p><h1 id="ttl">Treino de hoje</h1>
+<div id="week"></div>
+<p id="hmsg" role="status"></p>
+<section class="card">
+<div class="row"><h2>5 km corre e caminha</h2></div><p class="m" id="note"></p>
+<div id="facts"></div>
+<div class="prof" id="prof" aria-hidden="true"></div>
+<div id="steps"></div>
+</section>
+<section class="card">
+<h3 style="margin-bottom:10px">Ajustar treino</h3>
+<div class="set"><span>Tempo correndo</span><div class="stp"><button id="r-" aria-label="Correr menos">−</button><b id="rv" class="n"></b><button id="r+" aria-label="Correr mais">+</button></div></div>
+<div class="set"><span>Tempo caminhando</span><div class="stp"><button id="w-" aria-label="Caminhar menos">−</button><b id="wv" class="n"></b><button id="w+" aria-label="Caminhar mais">+</button></div></div>
+<button class="sw" id="warm" role="switch"><span>Aquecimento de 5 min</span><i></i></button>
+<button class="sw" id="gps" role="switch"><span>GPS <span class="m">(desligue na esteira)</span></span><i></i></button>
+</section>
+<section class="card">
+<div class="row"><h3>Sinais sonoros</h3><button id="test">Ouvir</button></div>
+<div class="step" style="border:0"><u></u><span>3 agudos</span><span class="m">Corra</span></div>
+<div class="step"><u class="w"></u><span>2 graves</span><span class="m">Caminhe</span></div>
+<div class="step"><u class="a"></u><span>1 bem longo</span><span class="m">Chegou aos 44:30</span></div>
+<p class="m" style="margin-top:8px">Mantenha a tela acesa durante o treino.</p>
+</section>
+</main>
+<div id="start"><button id="go" class="pri">Iniciar treino</button></div>
+
+<style>
+.wk{width:100%;display:block;text-align:left;border-radius:20px;background:var(--card);padding:18px;margin-top:12px;border:2px solid transparent;font-weight:400}
+.wk[aria-pressed=true]{border-color:var(--acc)}.wk .prof{height:44px;margin:14px 0 0}.wk .on{color:var(--acct);font-weight:600;font-size:14px}
+</style>
+<main id="plan" class="tab">
+<h1>Plano de 4 semanas</h1><p class="m" style="margin-top:6px">Cada semana aumenta o tempo correndo. O pace médio fica sempre em 8:36.</p>
+<section class="card"><div class="step" style="border:0;padding-top:0"><u></u><span>Segunda, quarta e sexta</span><span class="m">5 km com bipes</span></div><div class="step" style="padding-bottom:0"><u class="w"></u><span>Terça e quinta</span><span class="m">5 km caminhando</span></div></section>
 <div id="weeks"></div>
-<p style="margin-top:10px">Só avance sem dor. Pare se sentir dor no peito, tontura ou falta de ar fora do normal. Se não passar, ligue 192.</p>
-<h2>Histórico</h2><ul id="hist"></ul>
-<button class="gpx" style="width:100%;margin-top:14px">Exportar último treino para o Strava (GPX)</button>
-<p class="l" style="margin-top:20px">Versão 3</p>
-</div>
+<section class="card"><h3>Antes de avançar</h3><p class="m" style="margin-top:6px">Só mude de semana se não tiver dor. Pare se sentir dor no peito, tontura ou falta de ar fora do normal. Se não passar, ligue 192.</p></section>
 </main>
 
 <style>
-#run{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
-#band{background:var(--run);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 14px;transition:background .25s}
-#band.walk{background:var(--walk)}#band.warm{background:var(--warm)}#band.off{background:#4a4440}
-#band>div{display:flex;justify-content:space-between;align-items:end;gap:10px}
-#ph{font-size:46px}#cd{font-size:64px}
-#pb{height:8px;border-radius:4px;background:#ffffff40;margin-top:10px;overflow:hidden}#pb i{display:block;height:100%;background:#fff}
-#sub{font-weight:600;margin-top:8px}
-#now{text-align:center;padding:4px 18px 8px}
-#np{font-size:clamp(84px,26vw,124px)}#now .l{font-size:18px;color:var(--ink)}
-#tip{font-weight:600;color:var(--mut)}
-#grid{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line)}
-#grid div{padding:7px 18px;text-align:center}#grid div:nth-child(odd){border-right:1px solid var(--line)}#grid div:nth-child(-n+2){border-bottom:1px solid var(--line)}
-#grid .n{font-size:42px}.ok{color:var(--ok)}.bad{color:var(--bad)}
-#kms{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 18px}
-#kms div{text-align:center;font-size:14px;font-weight:600}#kms span{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}#kms i{display:block;height:100%;background:var(--ink)}
-#inf{padding:8px 18px 0;text-align:center;font-size:15px}#gst{font-weight:600}#msg{font-weight:600}
-#ctl{margin-top:auto;position:sticky;bottom:0;background:var(--ink);display:flex;flex-wrap:wrap;gap:10px;padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 12px)}
-#ctl button{flex:1 1 40%;min-height:58px;font-size:23px}#pause{background:#fff}#stop{background:#3a3430;color:#fff}#skip,#km{flex-basis:100%!important;background:#f2b705}
+#tots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tots .n{font-size:27px;display:block;margin-bottom:4px}
+.hi{display:block;width:100%;text-align:left;background:var(--card);border-radius:20px;padding:16px 18px;margin-top:12px;font-weight:400}
+.hi div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.hi .n{display:block;font-size:21px;margin-bottom:3px}
+</style>
+<main id="histv" class="tab">
+<h1>Histórico</h1><section class="card" id="tots"></section><div id="hist"></div>
+</main>
+
+<style>
+#run{min-height:100vh;min-height:100dvh;flex-direction:column;max-width:none;background:#0b0b0d;color:#fff;color-scheme:dark;--mut:#a9a9b4;--line:#2a2a31;--ok:#45d483;--bad:#ff7b72;padding:calc(var(--top) + 12px) 16px calc(var(--bot) + 14px)}
+#run>*{width:100%;max-width:488px;margin-inline:auto}
+#gst{font-size:14px;font-weight:600;text-align:center;min-height:20px}
+#band{border-radius:22px;padding:14px 18px 16px;background:var(--acc);margin-top:8px;transition:background .25s}
+#band.walk{background:var(--blue)}#band.warm{background:#4d4f5c}#band.off{background:#2c2c33}
+#ph{font-size:30px}#cd{font-size:52px}
+#pb{height:6px;border-radius:3px;background:#ffffff4d;margin:10px 0 9px;overflow:hidden}#pb i{display:block;height:100%;background:#fff}
+#sub{font-size:15px;font-weight:600}
+#msg:not(:empty){margin-top:10px;background:#1d1d22;border-radius:14px;padding:10px 14px;font-size:15px;font-weight:600}
+#now{text-align:center;margin-block:auto!important;padding:12px 0}
+#np{font-size:clamp(84px,27vw,124px);display:block;letter-spacing:-.05em}
+#npl{font-size:16px;font-weight:600;color:var(--mut)}#now .u{font-size:16px;color:var(--mut)}
+#gau{position:relative;height:10px;border-radius:5px;background:#2a2a31;margin:14px auto 8px;max-width:300px}
+#gau i{position:absolute;left:38%;width:24%;height:100%;border-radius:5px;background:#178a47}
+#gau b{position:absolute;top:-5px;width:6px;height:20px;border-radius:3px;background:#fff;transform:translateX(-50%);transition:left .4s}
+#tip{font-size:15px;font-weight:600;min-height:21px}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-block:1px solid var(--line)}
+#grid div{background:#0b0b0d;padding:11px 4px 11px 16px}#grid div:nth-child(odd){padding-left:4px}
+#grid span{font-size:14px;color:var(--mut);display:block;margin-bottom:4px}#grid .n{font-size:34px}#grid small{font-size:14px;color:var(--mut);margin-left:4px}
+#kms{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:12px 0 10px}
+#kms div{text-align:center;font-size:13px;color:var(--mut)}#kms span{display:block;height:5px;border-radius:3px;background:#2a2a31;overflow:hidden;margin-bottom:5px}#kms i{display:block;height:100%;background:#fff}
+#ctl{display:flex;justify-content:center;gap:22px;align-items:flex-start}
+#ctl button{background:none;color:#fff;padding:0;display:grid;justify-items:center;gap:5px;font-size:13px;width:96px}
+#ctl u{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:#2c2c33}#ctl .i{width:28px;height:28px}
+#pause u{background:#fff;color:#0b0b0d}#stop u{background:#c02626}#km u,#skip u{background:#2c2c33}
+#ctl{position:sticky;bottom:0;background:#0b0b0d;padding-top:4px}
+@media(max-height:780px){#run{padding-top:calc(var(--top) + 6px)}#band{padding:9px 16px 11px;margin-top:4px}#cd{font-size:42px}#ph{font-size:26px}#pb{margin:6px 0}#sub,#tip,#msg:not(:empty){font-size:14px}#msg:not(:empty){padding:7px 12px;margin-top:6px}#now{padding:5px 0}#np{font-size:clamp(68px,21vw,92px)}#now .u{display:none}#gau{margin:8px auto 5px}#grid div{padding-block:6px}#grid span{margin-bottom:2px}#grid .n{font-size:28px}#kms{padding:8px 0 5px}#ctl u{width:58px;height:58px}}
 </style>
 <main id="run">
-<div id="band"><div><b id="ph" class="n" aria-live="assertive"></b><b id="cd" class="n"></b></div><div id="pb"><i></i></div><p id="sub"></p></div>
-<div id="inf"><p id="gst"></p><p id="msg" role="status"></p></div>
-<div id="now"><span class="l" id="npl"></span><b id="np" class="n"></b><span id="tip"></span></div>
+<p id="gst"></p>
+<div id="band"><div class="row"><b id="ph" class="n" aria-live="assertive"></b><b id="cd" class="n"></b></div><div id="pb"><i></i></div><p id="sub"></p></div>
+<p id="msg" role="status"></p>
+<div id="now"><span id="npl"></span><b id="np" class="n"></b><div id="gau"><i></i><b></b></div><p id="tip"></p></div>
 <div id="grid">
-<div><span class="l">Distância</span><b id="dist" class="n"></b><span class="l" id="du">km de 5</span></div>
-<div><span class="l">Tempo</span><b id="tot" class="n"></b><span class="l">limite 44:30</span></div>
-<div><span class="l">Pace médio</span><b id="avg" class="n"></b><span class="l">máximo 8:54 /km</span></div>
-<div><span class="l" id="fl">Folga</span><b id="fo" class="n"></b><span class="l" id="fs">min no limite</span></div>
+<div><span id="du">Distância</span><b id="dist" class="n"></b><small>km</small></div>
+<div><span>Tempo</span><b id="tot" class="n"></b></div>
+<div><span>Pace médio (máx. 8:54)</span><b id="avg" class="n"></b><small>/km</small></div>
+<div><span id="fl">Folga no limite</span><b id="fo" class="n"></b></div>
 </div>
 <div id="kms"></div>
-<div id="ctl"><button id="skip">Pular aquecimento</button><button id="km"></button><button id="pause"></button><button id="stop">Encerrar</button></div>
+<div id="ctl"><button id="stop"><u><svg class="i"><use href="#i-stop"/></svg></u>Encerrar</button><button id="pause"><u><svg class="i"><use id="pi" href="#i-pause"/></svg></u><span id="pt"></span></button><button id="skip"><u><svg class="i"><use href="#i-skip"/></svg></u>Pular</button><button id="km"><u><svg class="i"><use href="#i-flag"/></svg></u><span id="kt"></span></button></div>
 </main>
 
 <style>
-#sh{color:#fff;background:var(--ink);padding:calc(env(safe-area-inset-top,0px) + 26px) 18px 24px}
-#sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}#sg .n{font-size:36px}#sg .l{color:#d9d2cc}
-#route{width:100%;height:210px;display:block;background:#f6f3f0;border-radius:12px;margin:12px 0 26px}
-.sp{display:grid;grid-template-columns:48px minmax(0,1fr) 54px;gap:10px;align-items:center;padding:7px 0;font-weight:600}.sp i{display:block;height:20px;border-radius:5px;background:var(--ok)}.sp i.o{background:var(--run)}
+#sum{padding-bottom:calc(var(--bot) + 24px)}
+#map{height:300px;background:var(--fill);z-index:0}
+#map svg.fb{width:100%;height:100%}
+#sb{padding:20px 16px}
+#sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}#sg .n{font-size:30px;display:block;margin-top:4px}
+#vd{display:inline-block;margin-top:10px;font-weight:600}
+.sp{display:grid;grid-template-columns:22px minmax(0,1fr) 46px;gap:10px;align-items:center;padding:5px 0;font-variant-numeric:tabular-nums;font-size:15px}.sp i{display:block;height:24px;border-radius:6px;background:var(--blue)}.sp i.o{background:var(--acc)}
 </style>
 <main id="sum">
-<div id="sh"><h1 id="st"></h1><p id="sv" style="margin-top:8px"></p><div id="sg"></div></div>
-<div class="pad"><div id="rt"><h2>Percurso</h2><svg id="route" viewBox="0 0 400 210" role="img" aria-label="Traçado do percurso"></svg></div>
-<div id="sps"></div><button class="gpx" style="width:100%;margin-top:22px">Exportar para o Strava (GPX)</button><button id="ok" style="width:100%;margin-top:10px;background:var(--ink);color:#fff">Concluir</button></div>
+<div id="map"></div>
+<div id="sb"><p class="m" id="sd"></p><h1 id="st"></h1><span id="vd"></span><div id="sg"></div>
+<div id="sps" class="card"></div>
+<div style="display:grid;gap:10px;margin-top:18px"><button id="ok" class="pri">Concluir</button><button id="exp" style="border-radius:999px;min-height:52px">Exportar para o Strava (GPX)</button></div></div>
 </main>
 
+<nav id="tabs" aria-label="Seções"><div>
+<button data-t="home"><svg class="i"><use href="#i-run"/></svg>Treinar</button><button data-t="plan"><svg class="i"><use href="#i-plan"/></svg>Plano</button><button data-t="hist"><svg class="i"><use href="#i-hist"/></svg>Histórico</button>
+</div></nav>
+
+<script src="leaflet.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),LIM=2670,MAX=534,GOAL=516,WP=660,SPAN=3600,RATE=8000;
+const $=i=>document.getElementById(i),LIM=2670,MAX=534,GOAL=516,WP=660,SPAN=3600,RATE=8000,TOTAL=2580;
 const f=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},k2=x=>x.toFixed(2).replace('.',',');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let c=load('cfg2',{r:120,w:60,warm:true,gps:true}),hist=load('hist',[]),s=null,url=null,lock=null,lastSave=0,arm=0;
-const view=v=>{if(document.body.dataset.v!=v){document.body.dataset.v=v;scrollTo(0,0)}},say=m=>{$('msg').textContent=$('hmsg').textContent=m};
+let c=load('cfg2',{r:120,w:60,warm:true,gps:true}),hist=load('hist',[]),s=null,url=null,lock=null,lastSave=0,map=null;
+const view=v=>{if(document.body.dataset.v!=v){document.body.dataset.v=v;scrollTo(0,0)}document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))},say=m=>{clearTimeout(say.t);$('msg').textContent=$('hmsg').textContent=m;if(m)say.t=setTimeout(()=>say(''),15000)};
 const au=new Audio();au.preload='auto';
 // trote necessário para a média ficar em 8:36/km
 const pace=(r=c.r,w=c.w)=>r/((r+w)/GOAL-w/WP),warm=()=>c.warm?300:0;
@@ -177,6 +243,7 @@ async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&s&&!au.paused)awake();draw()});
 const sleep=()=>{au.pause();lock?.release?.().catch(()=>{});lock=null};
 
+
 function begin(){
   say('');
   if(s){const t=s.t;src();au.addEventListener('loadedmetadata',()=>{au.currentTime=t},{once:true});s.live=true}
@@ -185,29 +252,44 @@ function begin(){
 }
 function end(){
   const full=s.m.length==5,t=full?s.m[4]:Math.max(0,s.t-warm()),km=full?5:s.man?s.m.length:s.g/1000,x=s;
-  sleep();gpsOff();s=null;save('sess2',null);
-  if(km<.1){say('Treino encerrado sem distância suficiente para salvar.');view('home');return home()}
-  const p=t/km,ok=p<=MAX;
-  hist.unshift({d:new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t,km,r:c.r,w:c.w});hist=hist.slice(0,40);save('hist',hist);
-  $('st').textContent=full?'5 km completos':'Treino encerrado';
-  $('sv').textContent=full?(ok?`Dentro do limite, com ${f(LIM-t)} de folga.`:`Passou ${f(t-LIM)} do limite de 44:30.`):`Pace ${ok?'dentro':'acima'} do máximo de 8:54 por km.`;
-  $('sg').innerHTML=[['Distância',k2(km),'km'],['Tempo',f(t),'min'],['Pace médio',f(p),'por km']].map(a=>`<div><span class="l">${a[0]}</span><b class="n">${a[1]}</b><span class="l">${a[2]}</span></div>`).join('');
-  const sp=x.m.map((a,i)=>a-(x.m[i-1]||0)),mx=Math.max(...sp,MAX);
-  $('sps').innerHTML=sp.length?'<h2 style="margin-bottom:8px">Pace por km</h2>'+sp.map((a,i)=>`<div class="sp"><span>Km ${i+1}</span><i class="${a>MAX?'o':''}" style="width:${a/mx*100}%"></i><span>${f(a)}</span></div>`).join('')+'<p class="l" style="margin-top:6px">Verde: até 8:54. Laranja: acima.</p>':'';
-  const P=x.pts;if(P.length>2)save('last',P);$('rt').hidden=P.length<3;
-  if(P.length>2){const q=Math.cos(P[0][0]*Math.PI/180),X=P.map(a=>a[1]*q),Y=P.map(a=>-a[0]),x0=Math.min(...X),y0=Math.min(...Y),w=Math.max(...X)-x0,h=Math.max(...Y)-y0,z=Math.min(360/(w||1e-9),170/(h||1e-9)),L=P.map((_,i)=>[(200+(X[i]-x0-w/2)*z).toFixed(1),(105+(Y[i]-y0-h/2)*z).toFixed(1)]),e=L.at(-1);
-    $('route').innerHTML=`<polyline points="${L.join(' ')}" fill="none" stroke="#cf3a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${L[0][0]}" cy="${L[0][1]}" r="7" fill="#14703b" stroke="#fff" stroke-width="2"/><circle cx="${e[0]}" cy="${e[1]}" r="7" fill="#14110f" stroke="#fff" stroke-width="2"/>`}
-  home();$('sum').querySelector('.gpx').hidden=P.length<3;view('sum');
+  sleep();gpsOff();s=null;save('sess2',null);say('');
+  if(km<.1){view('home');home();return say('Treino encerrado sem distância suficiente para salvar.')}
+  const now=Date.now(),h={at:now,d:new Date(now).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t,km,m:x.m,r:c.r,w:c.w};
+  if(x.pts.length>2){save('last',x.pts);save('lastAt',now)}
+  hist.unshift(h);hist=hist.slice(0,60);save('hist',hist);home();detail(h);
 }
+function detail(h){
+  const km=h.km||5,p=h.t/km,ok=p<=MAX,full=km>=5,P=h.at&&load('lastAt',0)==h.at?load('last',[]):[];
+  $('sd').textContent=h.at?new Date(h.at).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}):h.d;
+  $('st').textContent=full?'5 km completos':'Treino parcial';
+  $('vd').className=ok?'ok':'bad';$('vd').textContent=full?(ok?`${f(LIM-h.t)} abaixo do limite de 44:30`:`${f(h.t-LIM)} acima do limite de 44:30`):`Pace ${ok?'dentro do':'acima do'} máximo de 8:54`;
+  $('sg').innerHTML=[['Distância',k2(km),'km'],['Tempo',f(h.t),'min'],['Pace médio',f(p),'por km']].map(a=>`<div><span class="m">${a[0]}</span><b class="n">${a[1]}</b><span class="m">${a[2]}</span></div>`).join('');
+  const sp=(h.m||[]).map((a,i)=>a-(h.m[i-1]||0)),mx=Math.max(...sp,MAX);$('sps').hidden=!sp.length;
+  $('sps').innerHTML='<h3 style="margin-bottom:10px">Parciais por km</h3>'+sp.map((a,i)=>`<div class="sp"><span>${i+1}</span><i class="${a>MAX?'o':''}" style="width:${a/mx*100}%"></i><b>${f(a)}</b></div>`).join('')+(sp.some(a=>a>MAX)?'<p class="m" style="margin-top:8px">Laranja: km acima de 8:54.</p>':'');
+  $('exp').hidden=$('map').hidden=P.length<3;$('sb').style.paddingTop=P.length<3?'calc(var(--top) + 24px)':'';
+  view('sum');if(map){map.remove();map=null}
+  if(P.length>2&&window.L){
+    const l=P.map(a=>[a[0],a[1]]),dot=(q,col)=>L.circleMarker(q,{radius:7,color:'#fff',weight:3,fillColor:col,fillOpacity:1}).addTo(map);
+    map=L.map('map',{zoomControl:false,scrollWheelZoom:false});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    const line=L.polyline(l,{color:'#d9400a',weight:5,lineJoin:'round'}).addTo(map);dot(l[0],'#178a47');dot(l.at(-1),'#111114');map.fitBounds(line.getBounds(),{padding:[36,36],maxZoom:17});
+  }
+}
+const prof=(r,w,wa)=>{const n=Math.ceil(TOTAL/(r+w));let t=TOTAL,o=wa?'<i class="a" style="flex:300"></i>':'';for(let i=0;i<n;i++){const a=Math.min(r,t);t-=a;const b=Math.min(w,t);t-=b;if(a>0)o+=`<i style="flex:${a}"></i>`;if(b>0)o+=`<i class="w" style="flex:${b}"></i>`}return o};
 function home(){
-  const p=pace();$('rv').textContent=f(c.r);$('wv').textContent=f(c.w);
-  $('rp').textContent=`trote a ${f(p)} por km (${(3600/p).toFixed(1).replace('.',',')} km/h)`;
-  $('warm').setAttribute('aria-checked',c.warm);$('gps').setAttribute('aria-checked',c.gps);
-  $('plan').innerHTML=Array.from({length:6},()=>`<i style="flex:${c.r}"></i><i class="w" style="flex:${c.w}"></i>`).join('');
-  $('plant').textContent=`Corre ${f(c.r)}, caminha ${f(c.w)}, e repete`;
-  $('weeks').innerHTML=[120,180,240,300].map((r,i)=>{const on=c.r==r&&c.w==60;return`<div class="wk"><div><b>Semana ${i+1}</b><small>corre ${r/60} min, caminha 1 min</small></div><button data-r="${r}" ${on?'disabled':''}>${on?'Em uso':'Usar'}</button></div>`}).join('');
-  $('hist').innerHTML=hist.length?hist.map(h=>`<li><b>${h.d}</b><span>${k2(h.km||5)} km</span><span>${f(h.t)}</span><span>${f(h.t/(h.km||5))} /km</span></li>`).join(''):'<li>Seus treinos aparecem aqui, guardados só neste aparelho.</li>';
-  const L=load('last',[]);document.querySelectorAll('.gpx').forEach(b=>b.hidden=L.length<3);
+  const p=pace(),now=new Date(),wd=(now.getDay()+6)%7,wkn=c.w==60&&[120,180,240,300].indexOf(c.r)+1;
+  $('today').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('ttl').textContent=wd>4?'Dia de descanso':wd%2?'Dia leve':'Treino de hoje';
+  $('note').textContent=wd>4?'Seu próximo treino é na segunda.':wd%2?'Hoje o plano é caminhar 5 km, sem pressa.':wkn?`Semana ${wkn} do plano`:'Treino personalizado';
+  $('week').innerHTML=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()-wd+i),done=hist.some(h=>h.at&&new Date(h.at).toDateString()==x.toDateString());return`<div class="${done?'d':i==wd?'t':''}"><span>${d}</span><b>${done?'<svg class="i" style="width:20px;height:20px;stroke-width:3" aria-label="Feito"><use href="#i-check"/></svg>':x.getDate()}</b><i class="${i>4?'':i%2?'w':'r'}"></i></div>`}).join('');
+  $('facts').innerHTML=[[c.warm?'48 min':'43 min','duração'],['8:36','pace médio'],['44:30','limite']].map(a=>`<div><b class="n">${a[0]}</b><span class="m">${a[1]}</span></div>`).join('');
+  $('prof').innerHTML=prof(c.r,c.w,c.warm);
+  $('steps').innerHTML=(c.warm?'<div class="step"><u class="a"></u><span>Aquecer 5:00</span><span class="m">caminhada leve</span></div>':'')+`<div class="step"><u></u><span>Correr ${f(c.r)}</span><span class="m">${f(p)} /km</span></div><div class="step"><u class="w"></u><span>Caminhar ${f(c.w)}</span><span class="m">11:00 /km</span></div><p class="m" style="padding-top:4px">Repete até fechar 5 km. Na esteira: ${(3600/p).toFixed(1).replace('.',',')} e 5,5 km/h.</p>`;
+  $('rv').textContent=f(c.r);$('wv').textContent=f(c.w);$('warm').setAttribute('aria-checked',c.warm);$('gps').setAttribute('aria-checked',c.gps);
+  $('weeks').innerHTML=[120,180,240,300].map((r,i)=>{const on=c.r==r&&c.w==60;return`<button class="wk" data-r="${r}" aria-pressed="${on}"><div class="row"><h3>Semana ${i+1}</h3><span class="${on?'on':'m'}">${on?'Atual':'Escolher'}</span></div><p class="m">Corre ${r/60} min a ${f(pace(r,60))}, caminha 1 min</p><div class="prof" aria-hidden="true">${prof(r,60)}</div></button>`}).join('');
+  const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-wd).getTime(),best=Math.min(...hist.filter(h=>(h.km||5)>=5).map(h=>h.t));
+  $('tots').innerHTML=[[k2(hist.filter(h=>h.at>=mon).reduce((a,h)=>a+h.km,0)),'km na semana'],[hist.length,hist.length==1?'treino':'treinos'],[isFinite(best)?f(best):'-:--','melhor 5 km']].map(a=>`<div><b class="n">${a[0]}</b><span class="m">${a[1]}</span></div>`).join('');
+  $('hist').innerHTML=hist.length?hist.map((h,i)=>{const km=h.km||5;return`<button class="hi" data-i="${i}"><span class="row"><b>${km>=5?'5 km completos':'Treino parcial'}</b><span class="m">${h.d}</span></span><div><span><b class="n">${k2(km)}</b><span class="m">km</span></span><span><b class="n">${f(h.t)}</b><span class="m">tempo</span></span><span><b class="n ${h.t/km<=MAX?'ok':'bad'}">${f(h.t/km)}</b><span class="m">pace médio</span></span></div></button>`}).join(''):'<section class="card"><h3>Nenhum treino ainda</h3><p class="m" style="margin-top:6px">Seus treinos ficam guardados só neste aparelho.</p></section>';
   save('cfg2',c);
 }
 function draw(){
@@ -215,42 +297,47 @@ function draw(){
   if(s.live&&au.readyState&&!au.seeking)s.t=au.currentTime;
   const T=s.t,a=at(T),t=Math.max(0,T-warm()),off=!s.live||au.paused,n=s.m.length,W=a.k=='warm',G=!s.man;
   const km=G?Math.min(5,s.g/1000):Math.min(5,n+D(t)-D(n?s.m[n-1]:0)),fresh=Date.now()-seen<8000;
-  $('band').className=off?'off':a.k;const ph=off?'Pausado':{warm:'Aqueça',run:'Corra',walk:'Caminhe'}[a.k];if($('ph').textContent!=ph)$('ph').textContent=ph;
+  $('band').className=off?'off':a.k;const ph=off?'Pausado':{warm:'Aquecimento',run:'Corra',walk:'Caminhe'}[a.k];if($('ph').textContent!=ph)$('ph').textContent=ph;
   $('cd').textContent=f(Math.ceil(a.left));$('pb').firstChild.style.width=(1-a.left/a.len)*100+'%';
-  $('sub').textContent=off?'Toque em Continuar para voltar':W?'Ainda não conta nos 5 km':a.k=='run'?`Depois, caminhe ${f(c.w)}`:`Depois, corra ${f(c.r)}`;
-  const tgt=a.k=='run'?pace():WP;
-  $('npl').textContent=G?'Pace agora':'Pace sugerido';
-  $('np').textContent=G?(!off&&fresh&&v>.6?f(Math.min(1000/v,1799)):'-:--'):f(tgt);
-  $('tip').textContent=W?'min por km':`min por km, alvo ${f(tgt)}`;
-  const wk=W&&G;$('dist').textContent=k2(wk?s.wg/1000:km);$('du').textContent=wk?'km no aquecimento':'km de 5';
+  $('sub').textContent=W?'Caminhada leve, não conta nos 5 km':a.k=='run'?`Em seguida: caminhar ${f(c.w)}`:`Em seguida: correr ${f(c.r)}`;
+  const tgt=a.k=='run'?pace():WP,np=!off&&fresh&&v>.6?Math.min(1000/v,1799):0,half=a.k=='run'?30:60,df=np-tgt;
+  $('npl').textContent=G?'Pace atual, min por km':'Pace alvo, min por km';$('np').textContent=G?(np?f(np):'-:--'):f(tgt);
+  $('gau').style.visibility=G&&np&&!W?'':'hidden';$('gau').lastChild.style.left=Math.max(2,Math.min(98,50-df/half*12))+'%';
+  $('tip').textContent=W||!G?'':!np?`Alvo ${f(tgt)}`:df>half?`Acelere, alvo ${f(tgt)}`:df<-half&&a.k=='run'?`Segure, alvo ${f(tgt)}`:`No ritmo, alvo ${f(tgt)}`;
+  const wk=W&&G;$('dist').textContent=k2(wk?s.wg/1000:km);$('du').textContent=wk?'Aquecimento':'Distância';
   $('tot').textContent=f(Math.floor(W?T:t));
   const has=G?s.g>=50:n>0,p=G?t/(s.g/1000):n?s.m[n-1]/n:0,fo=G?s.g/1000*MAX-t:n?n*MAX-s.m[n-1]:0;
   $('avg').textContent=has?f(p):'-:--';$('avg').className='n '+(has?p<=MAX?'ok':'bad':'');
-  $('fo').textContent=has?f(Math.abs(fo)):'-:--';$('fo').className='n '+(has?fo>=0?'ok':'bad':'');$('fl').textContent=has&&fo<0?'Atraso':'Folga';$('fs').textContent='em relação ao limite';
+  $('fo').textContent=has?f(Math.abs(fo)):'-:--';$('fo').className='n '+(has?fo>=0?'ok':'bad':'');$('fl').textContent=has&&fo<0?'Atraso no limite':'Folga no limite';
   $('kms').innerHTML=[0,1,2,3,4].map(i=>`<div><span><i style="width:${Math.max(0,Math.min(1,km-i))*100}%"></i></span>${s.m[i]!=null?f(s.m[i]-(s.m[i-1]||0)):'km '+(i+1)}</div>`).join('');
-  $('gst').textContent=!G?'Sem GPS: distância estimada':acc==null||!fresh?'Procurando GPS. Fique em local aberto.':acc>500?'Ligue a Localização Precisa do Safari nos Ajustes do iPhone.':acc>50?`GPS fraco (erro de ${Math.round(acc)} m), ainda sem contar`:`GPS ativo (erro de ${Math.round(acc)} m)`;
-  $('gst').className=G&&acc!=null&&fresh&&acc<=50?'ok':G?'bad':'';
-  $('skip').hidden=!W||!s.live;$('km').hidden=G||W;$('km').textContent=`Completei o km ${n+1}`;$('pause').textContent=off?'Continuar':'Pausar';
+  $('gst').textContent=!G?'Sem GPS, distância estimada':acc==null||!fresh?'Procurando GPS, fique em local aberto':acc>500?'Ligue a Localização Precisa do Safari nos Ajustes':acc>50?`GPS fraco, precisão de ${Math.round(acc)} m`:`GPS ativo, precisão de ${Math.round(acc)} m`;
+  $('gst').className=G&&acc!=null&&fresh&&acc<=50?'ok':G?'bad':'m';
+  $('stop').hidden=!off;$('skip').hidden=off||!W;$('km').hidden=off||G||W;$('kt').textContent=`Fechei km ${n+1}`;
+  $('pt').textContent=off?'Continuar':'Pausar';$('pi').setAttribute('href',off?'#i-play':'#i-pause');
   if(Date.now()-lastSave>3000){lastSave=Date.now();save('sess2',{...s,c,at:lastSave})}
 }
-$('go').onclick=begin;
-$('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep();draw()}};
-$('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
-$('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==5?end():split(n,t)};
-$('stop').onclick=()=>{if(Date.now()-arm<4000){arm=0;$('stop').textContent='Encerrar';end()}else{arm=Date.now();$('stop').textContent='Toque de novo';setTimeout(()=>{$('stop').textContent='Encerrar'},4000)}};
 function gpx(){
   const P=load('last',[]),iso=a=>new Date(a[2]).toISOString(),d=new Date(P[0][2]),nm=`corrida-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.gpx`;
   const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Corre 5 km" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>${iso(P[0])}</time></metadata><trk><name>Corre e caminha</name><type>running</type><trkseg>\n${P.map(a=>`<trkpt lat="${a[0]}" lon="${a[1]}"><time>${iso(a)}</time></trkpt>`).join('\n')}\n</trkseg></trk></gpx>`;
   const u=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'})),l=document.createElement('a');l.href=u;l.download=nm;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
-document.querySelectorAll('.gpx').forEach(b=>b.onclick=gpx);
-$('ok').onclick=()=>{say('');view('home')};
+
+$('exp').onclick=gpx;
+$('go').onclick=begin;
+$('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep();draw()}};
+$('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
+$('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==5?end():split(n,t)};
+$('stop').onclick=end;
+$('ok').onclick=()=>view('hist');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');home();view(b.dataset.t)}};
+$('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
 const step=(k,d,lo,hi)=>()=>{c[k]=Math.min(hi,Math.max(lo,c[k]+d));home()};
 $('r-').onclick=step('r',-30,60,600);$('r+').onclick=step('r',30,60,600);$('w-').onclick=step('w',-30,30,120);$('w+').onclick=step('w',30,30,120);
 $('warm').onclick=()=>{c.warm=!c.warm;home()};$('gps').onclick=()=>{c.gps=!c.gps;home()};
 $('weeks').onclick=e=>{const b=e.target.closest('button');if(b){c.r=+b.dataset.r;c.w=60;home()}};
 au.onpause=au.onplay=draw;au.onended=()=>{if(s)say('Os bipes acabaram após 60 minutos. Encerre o treino.')};
+view('home');
 const old=load('sess2',null);if(old&&Date.now()-old.at<7.2e6){c=old.c;s={...old,live:false};view('run');say('Treino interrompido. Toque em Continuar.')}
 home();draw();setInterval(draw,250);
 }
