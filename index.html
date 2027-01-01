@@ -73,6 +73,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 .sw i::after{content:"";position:absolute;width:27px;height:27px;background:#fff;top:2px;left:2px;transition:left .15s}
 .sw[aria-checked=true] i{background:#15a84b}.sw[aria-checked=true] i::after{left:22px}
 #start{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 64px);padding:10px 16px;max-width:520px;margin:auto;z-index:5}
+#barra{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 64px);padding:10px 16px;max-width:520px;margin:auto;z-index:5;filter:drop-shadow(0 6px 14px #0004);display:none}[data-v=plan] #barra.on{display:block}#criar:disabled{background:var(--line);color:var(--mut);opacity:1}
 #start{filter:drop-shadow(0 6px 14px #0004)}
 #tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--bot);z-index:6}
 #tabs div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr)}
@@ -93,6 +94,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 </section>
 <section class="card" id="meta"></section>
 </main>
+<div id="barra"><button id="criar" class="pri"></button></div>
 <div id="start"><button id="go" class="pri">Iniciar treino</button></div>
 
 <style>
@@ -128,7 +130,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <section class="card"><h3>Se bater cansaço ou dor</h3><p class="m" style="margin-top:6px">Encurte o treino, o app passa os km para os outros dias. Com dor que muda sua passada, descanse, mesmo que atrase a meta. Pare se sentir dor no peito, tontura ou falta de ar fora do normal. Se não passar, ligue 192.</p></section>
 </div>
 <div id="ed" hidden>
-<button id="volta">‹ Planos</button>
+<div class="row"><button id="volta">‹ Planos</button><button id="desc" hidden>Desfazer mudanças</button></div>
 <h1 id="pt1" style="margin-top:14px"></h1><p class="m" id="pt2" style="margin-top:6px"></p>
 <section class="card" id="edm"></section>
 <section class="card"><h3>Período e meta</h3>
@@ -149,7 +151,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 </div><p id="avi" role="status" style="margin-top:8px"></p></section>
 <section class="card"><div class="row" style="margin-bottom:12px"><button id="m-" aria-label="Mês anterior">‹</button><h3 id="mes"></h3><button id="m+" aria-label="Próximo mês">›</button></div><div id="cal"></div>
 <p class="m" style="margin-top:12px">Verde forte são os dias mais longos. Se você faltar ou correr mais, os próximos dias se ajustam.</p></section>
-<div style="display:grid;gap:10px;margin-top:16px"><button id="criar" class="pri">Criar plano</button><button id="usar" class="pri">Usar este plano</button><button id="apaga" style="background:none;color:var(--bad)"></button></div>
+<div style="display:grid;gap:10px;margin-top:16px"><button id="usar" class="pri">Usar este plano</button><button id="apaga" style="background:none;color:var(--bad)"></button></div>
 </div>
 </main>
 
@@ -245,6 +247,7 @@ let MAX=534,GOAL=526,SPAN=3600;
 const lim=k=>MAX*k,day=(d,n=0)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),soma=l=>l.reduce((a,h)=>a+(h.km||5),0),val=h=>h.at&&!h.wu,kmOn=d=>soma(hist.filter(h=>val(h)&&new Date(h.at).toDateString()==d.toDateString()));
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,dia=t=>{const[a,b,x]=t.split('-').map(Number);return new Date(a,b-1,x)};
 if(!plans){const v=load('plano',{meta:100,pace:534,dias:[1,1,1,1,0,1,1]}),n=new Date();plans=[{id:1,nome:'',ini:iso(new Date(n.getFullYear(),n.getMonth(),1)),fim:iso(new Date(n.getFullYear(),n.getMonth()+1,0)),meta:v.meta,pace:v.pace,dias:v.dias}];ativo=1}
+if(!load('fix1',0)){const n=new Date(2027,0,31,23,59);if(new Date()<=n){plans=plans.filter(a=>a.id!=1);plans.push({id:1,nome:'',ini:'2027-01-01',fim:'2027-01-31',meta:100,pace:534,dias:[1,1,1,1,0,1,1]});ativo=1}save('fix1',1)}
 const grava=()=>{save('planos',plans);save('ativo',ativo)};grava();
 // ritmo de corrida necessário para a média fechar em goal
 const ritmo=(r,w,goal)=>{const x=(r+w)/goal-w/WP;return x>0?Math.max(240,r/x):240};
@@ -390,9 +393,9 @@ function home(){
   save('cfg4',c);planos();
 }
 // ---------- planos: lista e edição
-const rasc=()=>E&&!E.id;
+const rasc=()=>E&&!E.id,foto=P=>JSON.stringify([P.nome,P.ini,P.fim,P.meta,P.pace,P.dias.map(Number),P.r||0,P.r?P.w:0]),mudou=()=>!!E&&(!E.id||foto(E)!=E.orig);
 function planos(){
-  $('pl').hidden=!!E;$('ed').hidden=!E;const hj=iso(new Date());
+  $('barra').className=E?'on':'';$('pl').hidden=!!E;$('ed').hidden=!E;const hj=iso(new Date());
   if(!E){
     const ord=[...plans].sort((a,b)=>(b.id==ativo)-(a.id==ativo)||b.ini.localeCompare(a.ini));
     $('lista').innerHTML=ord.length?ord.map(P=>{const Q=schedule(P),st=P.id==ativo&&P.fim>=hj?['Em uso','a']:P.fim<hj?['Encerrado','']:P.ini>hj?['Futuro','']:['Parado',''];return`<button class="pc" data-id="${P.id}"><span class="row"><h3>${esc(titulo(P))}</h3><span class="tag ${st[1]}">${st[0]}</span></span><span class="m">${dm(P.ini)} a ${dm(P.fim)}, pace até ${f(P.pace)}</span><div class="bar"><i style="width:${Math.min(100,Q.sum/P.meta*100)}%"></i></div><span class="row"><span><b>${one(Q.sum)}</b> de ${P.meta} km</span><span class="m">${P.fim<hj?'':Q.n?`${Q.n} ${Q.n==1?'treino':'treinos'} de ${Q.min==Q.max?Q.max:Q.min+' a '+Q.max} km`:'Meta batida'}</span></span></button>`}).join(''):'<section class="card"><h3>Nenhum plano ainda</h3><p class="m" style="margin-top:6px">Crie um de uma semana ou de alguns meses.</p></section>';
@@ -414,7 +417,7 @@ function planos(){
   if(!mesV)mesV=hjm;if(mesV<m1)mesV=m1;if(mesV>m2)mesV=m2;const y=mesV.getFullYear(),mo=mesV.getMonth();
   $('mes').textContent=mesV.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});$('m-').style.visibility=mesV>m1?'':'hidden';$('m+').style.visibility=mesV<m2?'':'hidden';
   $('cal').innerHTML=['S','T','Q','Q','S','S','D'].map(a=>`<span>${a}</span>`).join('')+'<span></span>'.repeat((mesV.getDay()+6)%7)+Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{const x=new Date(y,mo,i+1),q=Q.sch[x.toDateString()]||0,dentro=x>=a&&x<=b,k=dentro?kmOn(x):0,ok=k>=1;return`<button data-p="${ok?'':q||''}" ${dentro?'':'style="opacity:.35"'} class="${ok?'ok2':q?q>=Q.med?'r':'w':'z'} ${iso(x)==hj?'hj':''}" aria-label="Dia ${i+1}: ${ok?`feito, ${one(k)} km`:q?q+' km':'sem treino'}"><b>${i+1}</b>${ok?one(k):q?q+' km':'–'}</button>`}).join('');
-  $('criar').hidden=!novo;$('usar').hidden=novo||P.id==ativo||P.fim<hj;$('apaga').hidden=novo;$('apaga').textContent='Excluir plano';
+  const mu=mudou();$('criar').textContent=novo?'Criar plano':mu?'Salvar alterações':'Tudo salvo';$('criar').disabled=!mu;$('desc').hidden=novo||!mu;$('volta').textContent='‹ Planos';$('usar').hidden=novo||mu||P.id==ativo||P.fim<hj;$('apaga').hidden=novo;$('apaga').textContent='Excluir plano';
 }
 const DUR=[['1 semana',7],['1 mês',0,1],['2 meses',0,2],['3 meses',0,3]],fimDe=(a,i)=>{const[,d,m]=DUR[i];if(!m)return day(a,d-1);const t=new Date(a.getFullYear(),a.getMonth()+m,1),u=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return day(new Date(t.getFullYear(),t.getMonth(),Math.min(a.getDate(),u+1)),-1)};
 function draw(){
@@ -456,13 +459,14 @@ $('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)
 $('stop').onclick=end;
 $('del').onclick=()=>{if($('del').textContent!='Toque de novo para excluir'){$('del').textContent='Toque de novo para excluir';return}hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at&&load('lastAt',0)==cur.at){save('last',[]);save('lastAt',0)}home();view('hist')};
 $('ok').onclick=()=>view('hist');
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');E=null;home();view(b.dataset.t)}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');if(!mudou())E=null;home();view(b.dataset.t)}};
 $('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
-const mud=()=>{if(E.id){grava();if(E.id==ativo)c.ov=''}home()};
-const abre=P=>{E=P;mesV=null;home();scrollTo(0,0)};
+const mud=()=>home();
+const abre=P=>{E=P&&{...P,dias:[...P.dias],orig:P.id?foto(P):''};mesV=null;home();scrollTo(0,0)};
 $('lista').onclick=e=>{const b=e.target.closest('button');if(b)abre(plans.find(a=>a.id==b.dataset.id))};
-$('volta').onclick=()=>abre(null);
+$('volta').onclick=()=>{if(mudou()&&$('volta').textContent!='Sair sem salvar?'){$('volta').textContent='Sair sem salvar?';return}abre(null)};
+$('desc').onclick=()=>abre(plans.find(a=>a.id==E.id));
 $('novo').onclick=()=>{const t=new Date(),hj=iso(t),B=A||VAZIO,ini=A&&A.fim>=hj?day(dia(A.fim),1):t;abre({id:0,nome:'',ini:iso(ini),fim:iso(fimDe(ini,1)),meta:A?A.meta:60,pace:B.pace,dias:[...B.dias],auto:true})};
 const dias=P=>Math.round((dia(P.fim)-dia(P.ini))/864e5)+1;
 const prazo=(ini,fim)=>{const d0=dias(E);if(!ini||!fim||fim<ini){E.msg='O fim precisa ser depois do começo.';return home()}if((dia(fim)-dia(ini))/864e5>366){E.msg='O plano pode ter até 1 ano.';return home()}E.ini=ini;E.fim=fim;if(E.auto)E.meta=Math.max(5,Math.round(E.meta/d0*dias(E)/5)*5);mesV=null;mud()};
@@ -481,11 +485,13 @@ $('sug').onclick=()=>{delete E.r;delete E.w;mud()};
 const km1=sobe=>()=>{const n0=schedule(E).vagas,d=[...E.dias];const tir=[...(E.tir||[])];for(const i of sobe?[1,3,6,0,4,2,5]:[...tir].reverse().concat([5,2,0,6,3,1,4])){if(!!d[i]!=sobe||sobe&&d.filter(Boolean).length==1)continue;d[i]=sobe?0:1;sobe?tir.push(i):tir.includes(i)&&tir.splice(tir.indexOf(i),1);const Q=schedule({...E,dias:d});if(Q.vagas!=n0&&Q.vagas){if(Q.sobra>0){E.msg='Com menos dias, os treinos passariam de 10 km. Reduza a meta ou aumente o prazo.';return home()}E.dias=d;E.tir=tir;return mud()}}E.msg=sobe?'Já está no mínimo de dias.':'Você já treina todos os dias. Para treinos menores, reduza a meta ou aumente o prazo.';home()};
 $('k+').onclick=km1(true);$('k-').onclick=km1(false);
 $('m-').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()-1,1);planos()};$('m+').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()+1,1);planos()};
-$('criar').onclick=()=>{const hj=iso(new Date());delete E.auto;E.id=Date.now();plans.push(E);const at=plans.find(a=>a.id==ativo);if(!at||at.fim<hj)ativo=E.id;grava();abre(null)};
+$('criar').onclick=()=>{if(!mudou())return;const hj=iso(new Date()),{id,nome,ini,fim,meta,pace,dias,r,w}=E,P={id:id||Date.now(),nome,ini,fim,meta,pace,dias,...(r?{r,w}:{})};
+  if(id){plans=plans.map(a=>a.id==id?P:a);if(id==ativo)c.ov=''}else{plans.push(P);const at=plans.find(a=>a.id==ativo);if(!at||at.fim<hj)ativo=P.id}
+  grava();abre(null)};
 $('usar').onclick=()=>{ativo=E.id;c.ov='';grava();home();scrollTo(0,0)};
-$('apaga').onclick=()=>{if($('apaga').textContent!='Toque de novo para excluir'){$('apaga').textContent='Toque de novo para excluir';return}plans=plans.filter(a=>a!==E);if(ativo==E.id)ativo=0;grava();abre(null)};
+$('apaga').onclick=()=>{if($('apaga').textContent!='Toque de novo para excluir'){$('apaga').textContent='Toque de novo para excluir';return}plans=plans.filter(a=>a.id!=E.id);if(ativo==E.id)ativo=0;grava();abre(null)};
 $('warm').onclick=()=>{c.warm=!c.warm;home()};$('gps').onclick=()=>{c.gps=!c.gps;home()};
-$('cal').onclick=e=>{const q=+e.target.closest('button')?.dataset.p;if(q&&E.id==ativo){c.km=q;c.ov=new Date().toDateString();home();view('home')}};
+$('cal').onclick=e=>{const q=+e.target.closest('button')?.dataset.p;if(q&&E.id==ativo&&!mudou()){c.km=q;c.ov=new Date().toDateString();home();view('home')}};
 $('aday').value=iso(new Date());
 $('add').onsubmit=e=>{e.preventDefault();const km=parseFloat($('akm').value.replace(',','.')),q=$('amin').value.trim().split(/[:.,]/).map(Number),t=q.length==3?q[0]*3600+q[1]*60+q[2]:q[0]*60+(q[1]||0),[Y,M,d]=$('aday').value.split('-').map(Number),x=new Date(Y,M-1,d,12);
   if(!(km>0&&km<=100)||!(t>0)||isNaN(x)||day(x)>new Date())return $('amsg').textContent='Confira a distância, o tempo (ex.: 8:30) e o dia.';
