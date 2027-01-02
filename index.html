@@ -98,6 +98,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <div id="start"><button id="go" class="pri">Iniciar treino</button></div>
 
 <style>
+.corte{--c:10px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
 .cta{background:var(--acc);color:var(--on);--c:10px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
 .pc{display:block;width:100%;text-align:left;background:var(--card);padding:16px 18px;margin-top:12px;font-weight:400;--c:16px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
 .tag{font-size:13px;font-weight:600;padding:3px 8px;background:var(--fill);color:var(--mut);flex:none}.tag.a{background:var(--acc);color:var(--on)}
@@ -120,7 +121,11 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <div id="lista"></div>
 <section class="card"><h3 style="margin-bottom:10px">Durante o treino</h3>
 <button class="sw" id="warm" role="switch"><span>Aquecimento de 5 min</span><i></i></button>
-<button class="sw" id="gps" role="switch"><span>GPS <span class="m">(desligue na esteira)</span></span><i></i></button></section>
+<button class="sw" id="gps" role="switch"><span>GPS <span class="m">(desligue na esteira)</span></span><i></i></button>
+<button id="gt" class="corte" style="width:100%;margin-top:8px">Testar GPS</button>
+<div id="gtp" hidden style="margin-top:14px"><p id="gtv" role="status" style="font-weight:600"></p>
+<div id="gtn" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px"></div>
+<p class="m" id="gtd" style="margin-top:10px"></p></div></section>
 <section class="card">
 <div class="row"><h3>Sinais sonoros</h3><button id="test">Ouvir</button></div>
 <div class="step" style="border:0"><u></u><span>3 agudos</span><span class="m">Corra</span></div>
@@ -495,12 +500,37 @@ function gpx(){
 }
 
 $('exp').onclick=gpx;
-$('go').onclick=begin;
+$('go').onclick=()=>{gtPara();begin()};
 $('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep();draw()}};
 $('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
 $('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==c.km?end():split(n,t)};
 $('stop').onclick=end;
 $('del').onclick=()=>{if($('del').textContent!='Toque de novo para excluir'){$('del').textContent='Toque de novo para excluir';return}hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{localStorage.removeItem('rota:'+cur.at)}catch{}home();view('hist')};
+// teste de GPS: não grava nada
+let gt=null;
+const gtPara=()=>{if(!gt)return;navigator.geolocation.clearWatch(gt.w);clearInterval(gt.i);gt=null;$('gt').textContent='Testar GPS de novo'};
+const gtMostra=(cl,tx)=>{$('gtv').className=cl;$('gtv').textContent=tx};
+function gtTela(){
+  if(!gt)return;const s0=Math.round((Date.now()-gt.ini)/1000),a=gt.acc,velho=a!=null&&Date.now()-gt.vi>10000;
+  if(a==null)gtMostra('m',s0<20?'Procurando sinal. Na primeira vez pode levar uns 20 segundos.':'Ainda sem sinal. Vá para um lugar aberto, longe de paredes e telhado.');
+  else if(velho)gtMostra('bad','O sinal parou de chegar. Volte para um lugar aberto.');
+  else if(a>500)gtMostra('bad','Localização aproximada. Nos Ajustes do iPhone, ligue a Localização Precisa para o Safari.');
+  else if(a>50)gtMostra('bad','Sinal fraco: com essa precisão o app não conta a distância. Vá para um lugar aberto.');
+  else if(a>20)gtMostra('m','Sinal razoável: já conta, mas melhora em lugar aberto.');
+  else gtMostra('ok',gt.d>=20?'GPS funcionando: o sinal está bom e a distância está contando.':'Sinal bom. Agora ande uns 20 metros para conferir a distância.');
+  $('gtn').innerHTML=[[a==null?'–':Math.round(a)+' m','precisão'],[Math.round(gt.d)+' m','andados'],[gt.v>.6?f(Math.min(1000/gt.v,1799)):'-:--','pace agora']].map(x=>`<div><b class="n" style="font-size:24px;display:block;margin-bottom:3px">${x[0]}</b><span class="m">${x[1]}</span></div>`).join('');
+  if(s0>=300)gtPara();
+}
+$('gt').onclick=()=>{
+  if(gt)return gtPara();
+  $('gtp').hidden=false;$('gtn').innerHTML='';$('gtd').textContent='Este teste não entra no histórico. Ele para sozinho em 5 minutos.';
+  if(!navigator.geolocation||!isSecureContext)return gtMostra('bad','Este endereço não libera o GPS. Abra pelo site oficial do app.');
+  gt={ini:Date.now(),acc:null,vi:0,d:0,v:0,p:null};$('gt').textContent='Parar teste';
+  gt.w=navigator.geolocation.watchPosition(p=>{if(!gt)return;const o=p.coords,q={la:o.latitude,lo:o.longitude,t:Date.now()};gt.acc=o.accuracy;gt.vi=q.t;const sp=o.speed!=null&&o.speed>=0?o.speed:null;if(sp!=null)gt.v=gt.v?gt.v*.6+sp*.4:sp;
+    if(o.accuracy<=50){if(!gt.p)gt.p=q;else{const d=hav(gt.p,q),dt=(q.t-gt.p.t)/1000,mi=sp!=null&&sp>.5?3:Math.max(4,Math.min(o.accuracy*.4,12));if(d>=mi&&!(sp!=null&&sp<.3&&d<15)){if(d/dt<=7){gt.d+=d;if(sp==null)gt.v=d/dt}gt.p=q}}}gtTela()},
+    e=>{if(!gt)return;if(e.code==1){gtPara();$('gtn').innerHTML='';gtMostra('bad','Localização negada. Libere em Ajustes > Privacidade e Segurança > Serviços de Localização > Safari, e teste de novo.')}else gtTela()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  gt.i=setInterval(gtTela,1000);gtTela();
+};
 $('ok').onclick=()=>view('hist');
 const baixa=F=>{const u=URL.createObjectURL(F),l=document.createElement('a');l.href=u;l.download=F.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
 const bkok=()=>{save('bk',Date.now());home();$('bkm').textContent='Backup gerado. Confira se ele está em Arquivos.'};
@@ -519,7 +549,7 @@ $('bky').onclick=()=>{if(!bkp)return;const H=new Map(hist.map(h=>[h.at||h.d+h.t,
   for(const k in bkp.rotas)try{localStorage.setItem('rota:'+k,bkp.rotas[k])}catch{}
   if(typeof bkp.ajustes.warm=='boolean')c.warm=bkp.ajustes.warm;if(typeof bkp.ajustes.gps=='boolean')c.gps=bkp.ajustes.gps;
   c.ov='';E=null;bkp=null;$('bkq').hidden=true;home();$('bkm').textContent='Backup restaurado.'};
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');if(!mudou())E=null;home();view(b.dataset.t)}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');gtPara();if(!mudou())E=null;home();view(b.dataset.t)}};
 $('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
 // a média escolhida vale enquanto couber no plano; se não couber, volta ao cálculo do app
