@@ -270,6 +270,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <style>
 #sum{padding-bottom:calc(var(--bot) + 24px)}
 #sair{position:fixed;left:12px;top:calc(var(--top) + 12px);z-index:12;width:46px;height:46px;padding:0;display:grid;place-items:center;background:#0b120d;color:#fff;transition:translate .2s ease-out,opacity .2s,scale .14s ease-out}#sair .i{width:24px;height:24px}#sair.some{translate:0 -24px;opacity:0;pointer-events:none}#map[hidden]+#sb{margin-top:calc(var(--top) + 52px)}#map:not(.cheio) #mp-info{top:calc(var(--top) + 68px)}
+#mapui::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--top) + 30px);background:linear-gradient(#0b110d 0,#0b110dd9 calc(var(--top) * .8),#0b110d00)}
 /* movimento: curto, só para mostrar o que mudou */
 @keyframes some{from{opacity:.25}}@keyframes folha{from{transform:translateY(28px);opacity:0}}@keyframes cresce{from{transform:scaleY(0)}}@keyframes risca{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px -9px -9px -9px)}}@keyframes pousa{from{transform:translateY(-7px);opacity:0}}
 #home,#plan,#histv,#hprog,#hativ{animation:some .18s ease-out}#sb{animation:folha .26s cubic-bezier(.2,.8,.3,1)}

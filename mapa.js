@@ -21,8 +21,17 @@ const estilo=()=>({version:8,glyphs:OFM+'/fonts/{fontstack}/{range}.pbf',sources
   {id:'predio',type:'fill-extrusion',source:'m','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#1b2720','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.75}},
   {id:'n-rua',type:'symbol',source:'m','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':tx,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],14,10.5,18,14],'symbol-spacing':320},paint:{'text-color':'#8ba396','text-halo-color':'#0b110d','text-halo-width':1.6}},
   {id:'n-agua',type:'symbol',source:'m','source-layer':'water_name',layout:{'text-field':tx,'text-font':['Noto Sans Regular'],'text-size':12},paint:{'text-color':'#4f8a9c','text-halo-color':'#0a2530','text-halo-width':1}},
-  {id:'n-lugar',type:'symbol',source:'m','source-layer':'place',filter:cl('city','town','village','suburb','quarter','neighbourhood'),layout:{'text-field':tx,'text-font':['Noto Sans Bold'],'text-size':['match',['get','class'],'city',18,'town',16,13],'text-max-width':8},paint:{'text-color':'#c9d8ce','text-halo-color':'#0b110d','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],14,1,16.5,.55]}}
+  {id:'n-lugar',type:'symbol',source:'m','source-layer':'place',filter:cl('city','town','village','suburb','quarter','neighbourhood'),layout:{'text-field':tx,'text-font':['Noto Sans Bold'],'text-variable-anchor':['center','left','right','bottom','top'],'text-radial-offset':1.3,'text-justify':'auto','text-size':['match',['get','class'],'city',18,'town',16,13],'text-max-width':8},paint:{'text-color':'#c9d8ce','text-halo-color':'#0b110d','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],14,1,16.5,.55]}}
 ]});
+// lugar reservado para marcadores e percurso: os nomes do mapa desviam em vez de ficar atrás
+// pts: [[lon,lat], tamanho em px, [dx,dy] em px]
+function reserva(m,pts){
+  if(!m.hasImage('vazio'))m.addImage('vazio',{width:16,height:16,data:new Uint8Array(1024)});
+  const data={type:'FeatureCollection',features:pts.map(([c,t,o=[0,0]])=>({type:'Feature',properties:{t:t/16,o:[o[0]*16/t,o[1]*16/t]},geometry:{type:'Point',coordinates:c}}))},f=m.getSource('reserva');
+  if(f)return f.setData(data);m.addSource('reserva',{type:'geojson',data});
+  m.addLayer({id:'reserva',type:'symbol',source:'reserva',layout:{'icon-image':'vazio','icon-size':['get','t'],'icon-offset':['get','o'],'icon-allow-overlap':true,'icon-padding':1}});
+}
+const aoLongo=(d,n=90)=>{const t=d.C.at(-1),q=Math.min(n,Math.max(12,Math.round(t/35)));return Array.from({length:q+1},(_,i)=>[naDist(t*i/q,d),12])};
 // baixa a biblioteca só na primeira vez que um mapa é aberto
 let lib=null;
 const carrega=()=>lib||(lib=new Promise((ok,er)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='maplibre-gl.css';document.head.append(l);const s=document.createElement('script');s.src='maplibre-gl.js';s.onload=()=>ok(window.maplibregl);s.onerror=()=>{lib=null;er()};document.head.append(s)}));
@@ -73,6 +82,8 @@ async function abre(d){
     for(let k=1;k<=Math.floor(dados.km+.001);k++)if(dados.km<=25&&livre(naDist(k*1000)))poeM(el('mk-km',`<b>${k}</b>`),naDist(k*1000));
     poeM(el('mk-pt ini','<i></i>'),A,{offset:perto?[-14,0]:[0,0]});poeM(el('mk-pt fim','<svg class="i"><use href="#i-flag"/></svg>'),B,{offset:perto?[14,0]:[0,0]});
     if(dados.rapido)poeM(el('mk-md',dados.rapido.svg),naDist(dados.rapido.meio),{anchor:'bottom',offset:[0,4]});
+    const kms=[];for(let k=1;dados.km<=25&&k<=Math.floor(dados.km+.001);k++)if(livre(naDist(k*1000)))kms.push([naDist(k*1000),28]);
+    reserva(map,[...aoLongo(dados),...kms,[A,30,perto?[-14,0]:[0,0]],[B,30,perto?[14,0]:[0,0]],...(dados.rapido?[[naDist(dados.rapido.meio),34,[0,-14]]]:[])]);
     mk=poeM(el('mk-eu','<i></i>'),A);mk.getElement().style.visibility='hidden';
     $('map').classList.add('pronto');
     if(!calmo()){map.setPaintProperty('rota','line-opacity',0);map.setPaintProperty('rota','line-opacity-transition',{duration:350});const C=dados.C,tt=C.at(-1),fonte=map.getSource('feito');let t0=0;
@@ -81,8 +92,9 @@ async function abre(d){
 }
 function fecha(){vez++;if(tocando){cancelAnimationFrame(tocando);clearTimeout(tocando);tocando=0}$('mp-info').hidden=true;$('map').classList.remove('pronto','cheio');document.documentElement.style.overflow='';mk=null;if(map){try{map.remove()}catch{}map=null}}
 // Miniaturas da lista: um único mapa escondido desenha cada percurso, vira imagem e fica guardado no aparelho
-const MV='mini-1-',prontas={},fila=[];let mm=null,ocupado=false,fimMini=0,falhou=false;
+const MV='mini-2-',prontas={},fila=[];let mm=null,ocupado=false,fimMini=0,falhou=false;
 const poeMini=at=>{for(const e of document.querySelectorAll(`[data-mapa="${at}"]`))if(!e.querySelector('img')){const i=new Image;i.alt='';i.src=prontas[at];i.decode().catch(()=>{}).then(()=>{if(!e.querySelector('img')){e.append(i);requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.add('on')))}})}};
+if(window.caches)caches.open('mapas').then(async c=>{for(const r of await c.keys())if(!r.url.includes(MV))c.delete(r)}).catch(()=>{});
 const cofre=()=>window.caches?caches.open('mapas'):Promise.reject();
 function oito(x,c,l,r,cor){x.beginPath();[[-l+r,-l],[l-r,-l],[l,-l+r],[l,l-r],[l-r,l],[-l+r,l],[-l,l-r],[-l,-l+r]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](c.x+a,c.y+b));x.closePath();x.fillStyle=cor;x.fill()}
 async function desenha(d,W,H){
@@ -95,6 +107,8 @@ async function desenha(d,W,H){
   const b=X.reduce((b,p)=>b.extend(p),new M.LngLatBounds(X[0],X[0]));mm.jumpTo(mm.cameraForBounds(b,{padding:{top:26,bottom:28,left:34,right:34},maxZoom:16.5}));
   mm.addSource('rota',{type:'geojson',lineMetrics:true,data:{type:'Feature',geometry:{type:'LineString',coordinates:X}}});
   mm.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':7.5}},'n-rua');mm.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':4.5,...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},'n-rua');
+  const canto=(x,y)=>mm.unproject([x,y]).toArray();
+  reserva(mm,[...aoLongo(d),[X[0],34],[X.at(-1),34],...(d.km<=12?Array.from({length:Math.floor(d.km+.001)},(_,i)=>[naDist((i+1)*1000,d),22]):[]),...[22,54,86,118].map(x=>[canto(W-x,26),34]),...Array.from({length:16},(_,i)=>[canto(W-8-i*16,H-8),16]),...Array.from({length:Math.ceil(W/12)},(_,i)=>[[canto(6+i*12,4),8],[canto(6+i*12,H-4),8]]).flat(),...Array.from({length:Math.ceil(H/12)},(_,i)=>[[canto(4,6+i*12),8],[canto(W-4,6+i*12),8]]).flat()]);
   await Promise.race([new Promise(ok=>mm.once('idle',ok)),new Promise((_,no)=>setTimeout(no,15000))]);if(falhou)throw 0;
   const o=document.createElement('canvas'),x=o.getContext('2d');o.width=W*2;o.height=H*2;x.drawImage(mm.getCanvas(),0,0,o.width,o.height);x.scale(2,2);x.textAlign='center';x.textBaseline='middle';
   if(d.km<=12)for(let k=1;k<=Math.floor(d.km+.001);k++){const p=mm.project(naDist(k*1000,d));if([X[0],X.at(-1)].some(q=>{q=mm.project(q);return Math.hypot(q.x-p.x,q.y-p.y)<27}))continue;oito(x,p,9,3,'#fff');x.fillStyle='#0b120d';x.font='700 12px "Chakra Petch",sans-serif';x.fillText(k,p.x,p.y+.5)}
