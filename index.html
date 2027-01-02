@@ -61,6 +61,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14" fill="currentColor"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-3 4 3 4H5"/></symbol>
 <symbol id="i-volta" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7"/></symbol>
+<symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19 4 20zM14 6.5l3.5 3.5"/></symbol>
 <symbol id="i-amplia" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-fecha" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-alvo" viewBox="0 0 24 24"><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><rect x="8" y="8" width="8" height="8"/></symbol>
@@ -274,6 +275,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 #sum{padding-bottom:calc(var(--bot) + 24px)}
 #sair{position:fixed;left:12px;top:calc(var(--top) + 12px);z-index:12;width:46px;height:46px;padding:0;display:grid;place-items:center;background:#0b120d;color:#fff;transition:translate .2s ease-out,opacity .2s,scale .14s ease-out}#sair .i{width:24px;height:24px}#sair.some{translate:0 -24px;opacity:0;pointer-events:none}#map[hidden]+#sb{margin-top:calc(var(--top) + 52px)}#map:not(.cheio) #mp-info{top:calc(var(--top) + 68px)}
 #mapui::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--top) + 30px);background:linear-gradient(#0b110d 0,#0b110dd9 calc(var(--top) * .8),#0b110d00)}
+#stw{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}#st{min-width:0;overflow-wrap:anywhere}#edita{flex:none;width:44px;padding:0;display:grid;place-items:center;background:none;color:var(--mut)}#edita .i{width:22px;height:22px}#ttl2,#res{display:none}.ed #stw,.ed #sx,.novo #del{display:none}.ed #ttl2,.ed #res{display:block}#ttl2{margin-top:8px}#tt{font-size:22px;font-weight:700;height:56px}textarea.campo{display:block;height:auto;padding:12px 14px;font:inherit;font-weight:400;resize:none}#sx{margin-top:16px;white-space:pre-line;overflow-wrap:anywhere}#sx:empty,#sn:empty{display:none}.ed #sn{margin-top:10px}#desca{min-height:44px;flex:none}.novo #desca{color:var(--bad)}.novo #sd{color:var(--acct);font-weight:600}
 /* movimento: curto, só para mostrar o que mudou */
 @keyframes some{from{opacity:.25}}@keyframes folha{from{transform:translateY(28px);opacity:0}}@keyframes cresce{from{transform:scaleY(0)}}@keyframes risca{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px -9px -9px -9px)}}@keyframes pousa{from{transform:translateY(-7px);opacity:0}}
 #home,#plan,#histv,#hprog,#hativ{animation:some .18s ease-out}#sb{animation:folha .26s cubic-bezier(.2,.8,.3,1)}
@@ -296,7 +298,12 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <main id="sum">
 <button type="button" id="sair" aria-label="Voltar"><svg class="i"><use href="#i-volta"/></svg></button>
 <div id="map"><div id="mapfb"></div><div id="mapgl"></div><div id="mapui"><div id="mp-info" hidden></div><div class="mbs"><button type="button" id="mp-tela"></button><button type="button" id="mp-3d" aria-label="Ver em 3D">3D</button><button type="button" id="mp-play"></button><button type="button" id="mp-alvo" aria-label="Centralizar" hidden><svg class="i"><use href="#i-alvo"/></svg></button></div><div id="mp-leg" aria-label="Cor da linha: do mais lento ao mais rápido"></div></div></div>
-<div id="sb"><p class="m" id="sd"></p><h1 id="st"></h1><span id="vd"></span><div id="sg"></div>
+<div id="sb"><p class="m" id="sd"></p><div id="stw"><h1 id="st"></h1><button type="button" id="edita" aria-label="Editar título e anotação"><svg class="i"><use href="#i-lapis"/></svg></button></div>
+<label class="m" id="ttl2"><span>Título</span><input class="campo" id="tt" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></label>
+<p class="m" id="sn"></p><span id="vd"></span><div id="sg"></div><p id="sx"></p>
+<section class="card" id="res"><h3>Como foi?</h3><div class="ch" id="cf" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px"><button type="button" data-c="1">Leve</button><button type="button" data-c="2">Na medida</button><button type="button" data-c="3">Puxado</button></div>
+<label class="m" style="display:block;margin-top:14px">Anotação<textarea class="campo" id="rnt" maxlength="500" rows="3" placeholder="Clima, dores, como se sentiu"></textarea></label>
+<div class="row" style="margin-top:12px"><span class="m" id="rs"></span><button type="button" id="desca">Descartar</button></div></section>
 <section id="smd" class="card"></section>
 <section id="spg" class="card"><div class="row"><h3>Pace no percurso</h3><b class="n" id="spv" style="font-size:15px"></b></div><div id="spc" style="margin-top:10px"></div><p class="m" id="spt" style="margin-top:6px"></p></section>
 <div id="sps" class="card"></div>
@@ -458,7 +465,7 @@ function begin(){
   view('run');gpsOn();play();
 }
 function end(){
-  const x=s,full=x.m.length==c.km,T=Math.min(c.tmp||1e9,Math.max(0,x.t-warm())),n=x.m.length,est=x.man&&!full;
+  const antes={pl:JSON.stringify(plans),ov:c.ov,km:c.km,tr:c.tr||null},x=s,full=x.m.length==c.km,T=Math.min(c.tmp||1e9,Math.max(0,x.t-warm())),n=x.m.length,est=x.man&&!full;
   // sem distância no treino, vale o que foi andado no aquecimento
   const wu=!x.man&&x.g<5&&x.wg>=5,t=full?x.m[c.km-1]:wu?Math.min(x.t,warm()||x.t):T,km=full?c.km:wu?x.wg/1000:x.man?Math.min(c.km-.01,n+D(T)-D(n?x.m[n-1]:0)):x.g/1000,pts=wu?x.wp||[]:x.pts;
   sleep();gpsOff();s=null;save('sess2',null);say('');
@@ -467,15 +474,22 @@ function end(){
   if(c.livre&&c.px){const ok=!wu&&(c.tmp?T>=c.tmp*.9:full);h.prog={p:c.px.p,i:c.px.i,ok,t:c.px.s};h.goal=c.tmp?0:c.km;if(ok){const P=plans.find(a=>a.id==c.px.p);if(P&&(P.passo||0)==c.px.i){P.passo=c.px.i+1;grava()}}}
   if(pts.length>2)gravaRota(now,pts);
   if(x.p5?.length>1)h.p5=x.p5.map(a=>Math.round(a*10)/10);vq=[];if(c.voz!==false&&km>=.5)setTimeout(()=>diz(`Treino encerrado. ${k2(km)} quilômetros, pace médio ${vt(t/km)}.`),700);
-  hist.unshift(h);hist=hist.slice(0,1000);save('hist',hist);home();detail(h);
+  hist.unshift(h);hist=hist.slice(0,1000);save('hist',hist);home();detail(h,{h,...antes});
 }
 const name=h=>h.imp?'Treino importado':h.prog?h.prog.t+(h.prog.ok?'':' (incompleto)'):h.add?'Treino adicionado':h.walk?'Caminhada':(h.km||5)>=(h.goal||5)?`${h.goal||5} km completo${(h.goal||5)>1?'s':''}`:h.wu?'Aquecimento':'Treino parcial';
-let cur=null;
-function detail(h){
-  cur=h;$('del').textContent='Excluir treino';
+// desf: como estavam os planos antes do treino que acabou, para o caso de descartar
+let cur=null,desf=null;const CF=['','Leve','Na medida','Puxado'],titT=h=>h.tt||tit(h);
+function modo(ed){
+  const h=cur,nv=!!desf;$('sum').classList.toggle('ed',ed);$('sum').classList.toggle('novo',nv);$('edita').hidden=!!h.ex;
+  $('st').textContent=titT(h);const sb=h.ex?'':name(h);$('sn').textContent=sb==titT(h)?'':sb;$('sx').textContent=[h.cf?`Como foi: ${CF[h.cf].toLowerCase()}`:'',h.nt||''].filter(Boolean).join('\n');
+  $('tt').value=h.tt||'';$('tt').placeholder=tit(h);$('rnt').value=h.nt||'';$('rs').textContent=nv?'Já está salvo.':'Salva sozinho.';$('desca').textContent=nv?'Descartar':'Pronto';pintaCf();
+}
+const pintaCf=()=>{for(const b of $('cf').children)b.setAttribute('aria-pressed',cur.cf==b.dataset.c)};
+function anota(){if(!cur||cur.ex)return;const t=$('tt').value.trim().slice(0,60),n=$('rnt').value.trim().slice(0,500);t?cur.tt=t:delete cur.tt;n?cur.nt=n:delete cur.nt;save('hist',hist)}
+function detail(h,novo=null){
+  cur=h;desf=novo;$('del').textContent='Excluir treino';
   const km=h.km||5,p=h.t/km,ok=p<=MAX,full=!h.walk&&!h.prog&&!h.add&&km>=(h.goal||5),LIM=lim(h.goal||5),lv=h.walk||!!h.prog,P=rota=h.at?lerRota(h.at):[];
-  $('sd').textContent=h.at?new Date(h.at).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}):h.d;
-  $('st').textContent=name(h);
+  const hi=h.at&&hora(h),HM={hour:'2-digit',minute:'2-digit'};$('sd').textContent=(novo?'Treino salvo: ':'')+(h.at?(hi||new Date(h.at)).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+(hi?', '+hi.toLocaleTimeString('pt-BR',HM):''):h.d);modo(!!novo);
   $('vd').className=h.prog?h.prog.ok?'ok':'m':h.walk?'m':ok?'ok':'bad';$('vd').textContent=h.prog?h.prog.ok?'Treino concluído! Caminhe uns 5 min para desacelerar.':'Parou antes do fim. Ele continua como seu próximo treino.':h.walk?'Conta para a meta do mês':full?(ok?`${f(LIM-h.t)} abaixo do limite de ${f(LIM)}`:`${f(h.t-LIM)} acima do limite de ${f(LIM)}`):`Pace ${ok?'dentro do':'acima do'} limite de ${f(MAX)}`;
   $('sg').innerHTML=[['Distância',k2(km),h.est?'km estimados':'km'],['Tempo',f(h.t),'min'],['Pace médio',f(p),'por km']].map(a=>`<div><span class="m">${a[0]}</span><b class="n">${a[1]}</b><span class="m">${a[2]}</span></div>`).join('');
   const parc=q=>{const S=q?h.p5:h.m||[],lm=q?MAX/2:MAX,sp=S.map((a,i)=>a-(S[i-1]||0)),mx=Math.max(...sp,lm);$('sps').hidden=!sp.length&&!(h.p5?.length>1);
@@ -487,7 +501,8 @@ function detail(h){
   $('smd').innerHTML=`<h3 style="margin-bottom:6px">${mm.length?mm.length==1?'1 medalha':mm.length+' medalhas':'Trechos mais rápidos'}</h3>`+mm.map(({a,i})=>`<div class="mr">${medalha(i)}<span><b>${a.D?a.n:a.n}</b><span class="m">${i?`${i+1}º melhor`:a.l.length>1?'Seu recorde':'Primeira marca'}${a.D?', '+msub(a,a.l[i].t):''}</span></span><b class="n">${mval(a,a.l[i].t)}</b></div>`).join('')+ex.map(([D,n])=>`<div class="mr"><span></span><span><b>${n}</b><span class="m">${f(fe[D][0]/D*1000)} por km</span></span><b class="n">${f(fe[D][0])}</b></div>`).join('');
   $('spg').hidden=!R||h.km<.2;if(R&&h.km>=.2){gPace(h,R,lv?0:MAX);$('spt').textContent='Mais alto é mais rápido.'+(lv?'':` Tracejado: limite de ${f(MAX)}.`)}
   Mapa.fecha();
-  if(P.length>2&&R){$('mapfb').innerHTML=traco(h);const DF=fe[1000]&&h.km>1.15?1000:fe[500]&&h.km>.6?500:0;if(DF)$('spt').textContent+=` No mapa, a medalha e o contorno branco marcam ${DF==1000?'seu km mais rápido':'seus 500 m mais rápidos'}.`;
+  $('mapfb').innerHTML=P.length>2?traco(h):'';$('mp-leg').innerHTML='';
+  if(P.length>2&&R){const DF=fe[1000]&&h.km>1.15?1000:fe[500]&&h.km>.6?500:0;if(DF)$('spt').textContent+=` No mapa, a medalha e o contorno branco marcam ${DF==1000?'seu km mais rápido':'seus 500 m mais rápidos'}.`;
     Mapa.abre({P:R.P,C:R.C,T:R.T,km:R.C.at(-1)/1000,pace:serieP(R),rapido:DF?{de:fe[DF][1],ate:fe[DF][1]+DF,meio:fe[DF][1]+DF/2,svg:medalha(0)}:null})}
 }
 const prof=(r,w,wa,k=c.km)=>{if(c.walk)return '<i class="w" style="flex:1"></i>'.repeat(k*4);const TOTAL=GOAL*k,n=Math.ceil(TOTAL/(r+w));let t=TOTAL,o=wa?'<i class="a" style="flex:300"></i>':'';for(let i=0;i<n;i++){const a=Math.min(r,t);t-=a;const b=Math.min(w,t);t-=b;if(a>0)o+=`<i style="flex:${a}"></i>`;if(b>0)o+=`<i class="w" style="flex:${b}"></i>`}return o};
@@ -549,7 +564,7 @@ if(load('lastAt',0)){const l=load('last',[]);if(l.length>2)gravaRota(load('lastA
 // ---------- trechos mais rápidos, medalhas e gráficos
 const EF=[[500,'500 m'],[1000,'1 km'],[5000,'5 km'],[10000,'10 km']];
 // distância acumulada ajustada à do treino; 20 s sem ponto conta como pausa
-function trilha(h){const P=lerRota(h.at);if(P.length<3)return null;const C=[0],T=[0],Q=[0];let q=0;for(let i=1;i<P.length;i++){const dt=(P[i][2]-P[i-1][2])/1000,br=dt>20;if(br)q=i;C.push(C[i-1]+(br?0:hav({la:P[i-1][0],lo:P[i-1][1]},{la:P[i][0],lo:P[i][1]})));T.push(T[i-1]+(br?0:dt));Q.push(q)}
+function trilha(h){const P=lerRota(h.at);if(P.length<3)if(!(C.at(-1)>5))return null;return null;const C=[0],T=[0],Q=[0];let q=0;for(let i=1;i<P.length;i++){const dt=(P[i][2]-P[i-1][2])/1000,br=dt>20;if(br)q=i;C.push(C[i-1]+(br?0:hav({la:P[i-1][0],lo:P[i-1][1]},{la:P[i][0],lo:P[i][1]})));T.push(T[i-1]+(br?0:dt));Q.push(q)}
   const k=C.at(-1)>0?Math.min(1,h.km*1000/C.at(-1)):1;return{P,C:C.map(a=>a*k),T,Q}}
 function esforcos(h){
   const o={},R=trilha(h);
@@ -605,7 +620,7 @@ function atividades(){
     const km=h.km||5,d=new Date(h.at),mk=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),T=traco(h),hr=hora(h),ms=(md.get(h)||[]).sort((a,b)=>a-b),mh=ms.length?`<span class="mds" role="img" aria-label="${ms.length} ${ms.length==1?'medalha':'medalhas'}">${ms.slice(0,4).map(medalha).join('')}</span>`:'',sp=(h.m||[]).map((a,i)=>a-(h.m[i-1]||0)),lv=h.walk||h.prog,sb=[d.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'').replace(' de ',' '),hr?hr.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',h.imp?'importada':h.add?'adicionada à mão':h.est?'sem GPS':h.prog||h.walk||h.wu?'':name(h).toLowerCase()].filter(Boolean).join(', ');
     const cab=mk!=mes?`<h3>${mes=mk,mk[0].toUpperCase()+mk.slice(1)}<span class="m">${one(soma(hist.filter(x=>!x.wu&&new Date(x.at).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})==mk)))} km</span></h3>`:'';
     const mn1=Math.min(...sp),mx=Math.max(...sp),bar=!T&&sp.length>2?`<span class="pb" aria-hidden="true">${sp.map(a=>`<i class="${!lv&&a>MAX?'o':''}" style="height:${100-(mx>mn1?(a-mn1)/(mx-mn1)*55:0)}%"></i>`).join('')}</span>`:'';
-    return cab+`<button class="hi" data-i="${i}">${T?`<span class="mp" data-mapa="${h.at}">${T}${mh}</span>`:''}<span class="tx"><span class="tt"><span><b>${tit(h)}</b><span class="m">${sb}</span></span>${T?'':mh}</span><span class="ns"><span><span class="m">Distância</span><b class="n">${k2(km)}<small>km</small></b></span><span><span class="m">Pace</span><b class="n ${lv?'':h.t/km<=MAX?'ok':'bad'}">${f(h.t/km)}<small>/km</small></b></span><span><span class="m">Tempo</span><b class="n">${f(h.t)}</b></span></span>${bar}</span></button>`}).join(''):'<section class="card"><h3 style="margin:0">Nenhuma atividade ainda</h3><p class="m" style="margin-top:6px">Seus treinos ficam guardados só neste aparelho.</p><button id="hex" style="width:100%;margin-top:14px">Ver um treino de exemplo</button></section>';
+    return cab+`<button class="hi" data-i="${i}">${T?`<span class="mp" data-mapa="${h.at}">${T}${mh}</span>`:''}<span class="tx"><span class="tt"><span><b>${esc(titT(h))}</b><span class="m">${sb}</span></span>${T?'':mh}</span><span class="ns"><span><span class="m">Distância</span><b class="n">${k2(km)}<small>km</small></b></span><span><span class="m">Pace</span><b class="n ${lv?'':h.t/km<=MAX?'ok':'bad'}">${f(h.t/km)}<small>/km</small></b></span><span><span class="m">Tempo</span><b class="n">${f(h.t)}</b></span></span>${bar}</span></button>`}).join(''):'<section class="card"><h3 style="margin:0">Nenhuma atividade ainda</h3><p class="m" style="margin-top:6px">Seus treinos ficam guardados só neste aparelho.</p><button id="hex" style="width:100%;margin-top:14px">Ver um treino de exemplo</button></section>';
   $('hmais').hidden=hist.length<=hn;Mapa.minis($('hist'),at=>{const h=hist.find(a=>a.at==at),R=h&&trilha(h);return R&&R.P.length>2?{P:R.P,C:R.C,T:R.T,km:R.C.at(-1)/1000,pace:serieP(R)}:null});
 }
 let evq='sem';
@@ -631,7 +646,7 @@ const pac=()=>{const rotas={};for(const h of hist)if(h.at&&txtRota(h.at))rotas[h
 const num=(v,lo,hi)=>typeof v=='number'&&isFinite(v)&&v>=lo&&v<=hi;
 function confere(b){
   if(!b||b.app!='corre-5km'||!Array.isArray(b.hist)||!Array.isArray(b.planos))return null;
-  const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({...(Array.isArray(h.p5)&&h.p5.every(a=>num(a,0,1e6))?{p5:h.p5.slice(0,400)}:{}),at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.prog&&num(h.prog.p,1,4e12)&&num(h.prog.i,0,200)?{prog:{p:h.prog.p,i:h.prog.i,ok:!!h.prog.ok,t:`Semana ${Math.floor(h.prog.i/3)+1}, treino ${h.prog.i%3+1}`}}:{}),...(h.add?{add:true}:{}),...(h.imp?{imp:true}:{})}));
+  const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({...(Array.isArray(h.p5)&&h.p5.every(a=>num(a,0,1e6))?{p5:h.p5.slice(0,400)}:{}),at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.prog&&num(h.prog.p,1,4e12)&&num(h.prog.i,0,200)?{prog:{p:h.prog.p,i:h.prog.i,ok:!!h.prog.ok,t:`Semana ${Math.floor(h.prog.i/3)+1}, treino ${h.prog.i%3+1}`}}:{}),...(h.add?{add:true}:{}),...(h.imp?{imp:true}:{}),...(typeof h.tt=='string'&&h.tt.trim()?{tt:h.tt.slice(0,60)}:{}),...(typeof h.nt=='string'&&h.nt.trim()?{nt:h.nt.slice(0,500)}:{}),...([1,2,3].includes(h.cf)?{cf:h.cf}:{})}));
   const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k*10)/10}:{}),...(a.tipo=='prova'&&DIST.includes(a.dist)&&[0,1,2].includes(a.niv)?{tipo:'prova',dist:a.dist,niv:a.niv,passo:num(a.passo,0,200)?Math.min(Math.floor(a.passo),ses(a).length):0}:{})}));
   const R={};for(const h of H){const x=b.rotas?.[h.at];if(typeof x=='string'&&/^[-\d,]+$/.test(x))R[h.at]=x}
   return{hist:H,planos:L,ativo:b.ativo,rotas:R,ajustes:b.ajustes||{},em:b.em};
@@ -744,7 +759,7 @@ function draw(){
 }
 function gpx(){
   const P=rota,iso=a=>new Date(a[2]).toISOString(),d=new Date(P[0][2]),nm=`corrida-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.gpx`;
-  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Corre 5 km" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>${iso(P[0])}</time></metadata><trk><name>Corre e caminha</name><type>running</type><trkseg>\n${P.map(a=>`<trkpt lat="${a[0]}" lon="${a[1]}"><time>${iso(a)}</time></trkpt>`).join('\n')}\n</trkseg></trk></gpx>`;
+  const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Corre 5 km" xmlns="http://www.topografix.com/GPX/1/1"><metadata><time>${iso(P[0])}</time></metadata><trk><name>${esc(cur?titT(cur):"Corrida")}</name><type>running</type><trkseg>\n${P.map(a=>`<trkpt lat="${a[0]}" lon="${a[1]}"><time>${iso(a)}</time></trkpt>`).join('\n')}\n</trkseg></trk></gpx>`;
   const u=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'})),l=document.createElement('a');l.href=u;l.download=nm;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 
@@ -771,7 +786,13 @@ $('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep()
 $('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
 $('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==c.km?end():split(n,t)};
 $('stop').onclick=end;
-$('del').onclick=()=>{if(cur?.ex)return;if($('del').textContent!='Toque de novo para excluir'){$('del').textContent='Toque de novo para excluir';return}hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{Mapa.esquece(cur.at);localStorage.removeItem('rota:'+cur.at)}catch{}home();abaH('ativ');view('hist');evolucao()};
+const tira=()=>{const d=desf;hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{Mapa.esquece(cur.at);localStorage.removeItem('rota:'+cur.at)}catch{}
+  if(d&&d.h===cur){plans=JSON.parse(d.pl);grava();c.ov=d.ov;c.km=d.km;c.tr=d.tr}desf=null;cur=null;Mapa.fecha();home()};
+let dt1=0;const duas=(b,t,t2,fz)=>{clearTimeout(dt1);if(b.textContent!=t2){b.textContent=t2;dt1=setTimeout(()=>{if(b.textContent==t2)b.textContent=t},4000);return}b.textContent=t;fz()};
+$('del').onclick=()=>{if(!cur?.ex)duas($('del'),'Excluir treino','Toque de novo para excluir',()=>{tira();abaH('ativ');view('hist');evolucao()})};
+$('desca').onclick=()=>{if(!desf){anota();modo(false);return}duas($('desca'),'Descartar','Toque de novo',()=>{tira();view('home');say('Treino descartado. Seu plano ficou como antes.')})};
+$('edita').onclick=()=>{modo(true);$('tt').focus()};$('tt').oninput=$('rnt').oninput=anota;$('tt').onkeydown=e=>{if(e.key=='Enter')$('tt').blur()};
+$('cf').onclick=e=>{const v=+e.target.closest('button')?.dataset.c;if(!v)return;if(cur.cf==v)delete cur.cf;else cur.cf=v;save('hist',hist);pintaCf()};
 // ---------- calendário próprio: abre em folha, escolhe com um toque
 const dtxt=t=>t?dia(t).toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'}).replace(/ de /g,' ').replace('.',''):'Escolher';
 const pintaDatas=()=>document.querySelectorAll('.data').forEach(b=>{b.firstChild.textContent=dtxt($(b.dataset.i).value)});
@@ -817,7 +838,7 @@ $('gt').onclick=()=>{
     e=>{if(!gt)return;if(e.code==1){gtPara();$('gtn').innerHTML='';gtMostra('bad','Localização negada. Libere em Ajustes > Privacidade e Segurança > Serviços de Localização > Safari, e teste de novo.')}else gtTela()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   gt.i=setInterval(gtTela,1000);gtTela();
 };
-$('ok').onclick=()=>{Mapa.fecha();const y=hy;abaH(y<0?'prog':'ativ');view('hist');evolucao();scrollTo(0,Math.max(0,y));hy=0};
+$('ok').onclick=()=>{if($('sum').classList.contains('ed')){anota();}atividades();desf=null;Mapa.fecha();const y=hy;abaH(y<0?'prog':'ativ');view('hist');evolucao();scrollTo(0,Math.max(0,y));hy=0};
 $('sair').onclick=()=>$('ok').click();{let u=0;addEventListener('scroll',()=>{const y=Math.max(0,scrollY),d=y-u;if(Math.abs(d)<6)return;u=y;$('sair').classList.toggle('some',d>0&&y>80)},{passive:true})}
 $('hv').onclick=e=>{const v=e.target.closest('button')?.dataset.h;if(v){abaH(v);evolucao(1)}};abaH('prog');
 $('hmais').onclick=()=>{hn+=10;atividades()};
