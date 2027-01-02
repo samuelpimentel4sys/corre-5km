@@ -1,0 +1,89 @@
+// Mapa do percurso: MapLibre + OpenFreeMap, com estilo próprio em verde e preto.
+// Uso: Mapa.abre({C, T, P, km, pace, rapido, legenda}) e Mapa.fecha()
+window.Mapa=(()=>{
+const $=i=>document.getElementById(i),OFM='https://tiles.openfreemap.org';
+let map=null,dados=null,tocando=0,mk=null,inicio=0,feito=0,vez=0,sumiu=0;
+const tx=['coalesce',['get','name:pt'],['get','name']],cl=(...a)=>['match',['get','class'],a,true,false],zw=(...a)=>['interpolate',['exponential',1.5],['zoom'],...a];
+const via=(id,classes,cor,w,extra)=>({id,type:'line',source:'m','source-layer':'transportation',filter:['all',cl(...classes),['!=',['get','brunnel'],'tunnel']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':cor,'line-width':zw(...w),...extra}});
+const estilo=()=>({version:8,glyphs:OFM+'/fonts/{fontstack}/{range}.pbf',sources:{m:{type:'vector',url:OFM+'/planet'}},light:{anchor:'map',position:[1.3,210,35],intensity:.35},layers:[
+  {id:'fundo',type:'background',paint:{'background-color':'#0b110d'}},
+  {id:'verde',type:'fill',source:'m','source-layer':'landcover',filter:cl('wood','grass','farmland'),paint:{'fill-color':['match',['get','class'],'wood','#10261a','#0f1f16'],'fill-opacity':.9}},
+  {id:'parque',type:'fill',source:'m','source-layer':'park',paint:{'fill-color':'#11291b'}},
+  {id:'uso',type:'fill',source:'m','source-layer':'landuse',filter:cl('pitch','track','stadium','school','university','hospital','cemetery'),paint:{'fill-color':['match',['get','class'],['pitch','track','stadium'],'#15362250','#111a14']}},
+  {id:'agua',type:'fill',source:'m','source-layer':'water',paint:{'fill-color':'#0a2530'}},
+  {id:'rio',type:'line',source:'m','source-layer':'waterway',paint:{'line-color':'#0d2f3c','line-width':zw(10,.6,18,6)}},
+  {id:'trilha',type:'line',source:'m','source-layer':'transportation',minzoom:14,filter:cl('path'),layout:{'line-cap':'round'},paint:{'line-color':'#31483a','line-width':zw(14,.8,18,2.5),'line-dasharray':[1.5,1.8]}},
+  via('rua',['minor','service'],'#1f2b24',[12,.5,15,3,18,14],{}),
+  via('avenida0',['secondary','tertiary','primary','trunk','motorway'],'#0b110d',[10,1.6,15,9,18,28],{}),
+  via('avenida',['secondary','tertiary'],'#2a3a30',[10,.8,15,6,18,22],{}),
+  via('principal',['primary','trunk','motorway'],'#3a5143',[8,.8,15,7.5,18,26],{}),
+  {id:'trem',type:'line',source:'m','source-layer':'transportation',filter:cl('rail','transit'),paint:{'line-color':'#2b352f','line-width':1.2,'line-dasharray':[3,3]}},
+  {id:'predio',type:'fill-extrusion',source:'m','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#1b2720','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.75}},
+  {id:'n-rua',type:'symbol',source:'m','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':tx,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],14,10.5,18,14],'symbol-spacing':320},paint:{'text-color':'#8ba396','text-halo-color':'#0b110d','text-halo-width':1.6}},
+  {id:'n-agua',type:'symbol',source:'m','source-layer':'water_name',layout:{'text-field':tx,'text-font':['Noto Sans Regular'],'text-size':12},paint:{'text-color':'#4f8a9c','text-halo-color':'#0a2530','text-halo-width':1}},
+  {id:'n-lugar',type:'symbol',source:'m','source-layer':'place',filter:cl('city','town','village','suburb','quarter','neighbourhood'),layout:{'text-field':tx,'text-font':['Noto Sans Bold'],'text-size':['match',['get','class'],'city',18,'town',16,13],'text-max-width':8},paint:{'text-color':'#c9d8ce','text-halo-color':'#0b110d','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],14,1,16.5,.55]}}
+]});
+// baixa a biblioteca só na primeira vez que um mapa é aberto
+let lib=null;
+const carrega=()=>lib||(lib=new Promise((ok,er)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='maplibre-gl.css';document.head.append(l);const s=document.createElement('script');s.src='maplibre-gl.js';s.onload=()=>ok(window.maplibregl);s.onerror=()=>{lib=null;er()};document.head.append(s)}));
+const calmo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// posição a uma distância (m) ou a um tempo (s) do percurso
+const acha=(V,x)=>{let a=0,b=V.length-1;while(b-a>1){const m=a+b>>1;V[m]<=x?a=m:b=m}return[a,V[b]>V[a]?Math.min(1,Math.max(0,(x-V[a])/(V[b]-V[a]))):0]};
+const em=(i,k)=>{const{X}=dados,a=X[i],b=X[Math.min(i+1,X.length-1)];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]},naDist=m=>em(...acha(dados.C,m));
+// lento escuro, rápido claro: a mesma cor verde, do escuro ao quase branco
+const RAMPA=[[0,[18,104,55]],[.5,[31,209,95]],[1,[226,255,234]]];
+const cor=v=>{v=Math.min(1,Math.max(0,v));const i=v<.5?0:1,[a,A]=RAMPA[i],[b,B]=RAMPA[i+1],k=(v-a)/(b-a);return`rgb(${A.map((x,j)=>Math.round(x+(B[j]-x)*k)).join(',')})`};
+function degrade(){
+  const{pace,km}=dados,v=pace.map(a=>a[1]).sort((a,b)=>a-b),r=v[Math.floor(v.length*.08)],l=v[Math.floor(v.length*.92)];dados.r=r;dados.l=l;
+  const o=['interpolate',['linear'],['line-progress']];let u=-1;for(const[x,p]of pace){const k=Math.min(1,x/km);if(k<=u)continue;u=k;o.push(k,cor(l-r<15?.5:(l-p)/(l-r)))}return o.length>6?o:'#1fd15f';
+}
+const el=(c,h)=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e};
+const moldura=()=>{const c=$('map').classList.contains('cheio'),b=dados.X.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(dados.X[0],dados.X[0])),s=parseFloat(getComputedStyle($('mapui')).paddingTop)||0;
+  return[b,{padding:c?{top:s+80,bottom:110,left:46,right:84}:{top:s+52,bottom:74,left:40,right:92},maxZoom:17}]};
+const enquadra=an=>{const[b,o]=moldura();const t=dados.tres,c=map.cameraForBounds(b,{...o,pitch:t?50:0,bearing:t?-18:0});if(c)map.easeTo({center:c.center,zoom:c.zoom+(t?.35:0),pitch:t?50:0,bearing:t?-18:0,padding:{top:0,bottom:0,left:0,right:0},duration:an&&!calmo()?700:0})};
+function botoes(){const c=$('map').classList.contains('cheio'),u=(i,n)=>{$(i).innerHTML=`<svg class="i"><use href="#i-${n}"/></svg>`};u('mp-play',tocando?'pause':'play');$('mp-play').setAttribute('aria-label',tocando?'Parar replay':'Rever a corrida');u('mp-tela',c?'fecha':'amplia');$('mp-tela').setAttribute('aria-label',c?'Fechar mapa':'Ampliar mapa');$('mp-3d').setAttribute('aria-pressed',!!dados?.tres);$('mp-alvo').hidden=!c}
+function tela(c){
+  if(!map)return;$('map').classList.toggle('cheio',c);document.documentElement.style.overflow=c?'hidden':'';for(const g of['dragPan','scrollZoom','touchZoomRotate','doubleClickZoom','dragRotate','touchPitch','keyboard'])map[g][c?'enable':'disable']();map.resize();enquadra(true);botoes();$('mp-tela').focus({preventScroll:true});
+}
+const hms=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function marca(m){if(!map||!mk)return;if(m==null){mk.getElement().style.visibility='hidden';return}mk.setLngLat(naDist(m));mk.getElement().style.visibility='visible'}
+function para(){if(!tocando)return;cancelAnimationFrame(tocando);tocando=0;marca(null);$('mp-info').hidden=true;if(map?.getLayer('rota')){map.setPaintProperty('rota','line-opacity',1);map.getSource('feito').setData({type:'Feature',geometry:{type:'LineString',coordinates:[]}})}botoes()}
+function toca(){
+  if(!map||!map.getLayer('rota'))return;if(tocando)return para();const{T,C,X,pace}=dados,tt=T.at(-1),dur=Math.min(18,Math.max(9,tt/90))*1000;inicio=0;feito=0;map.setPaintProperty('rota','line-opacity',.28);$('mp-info').hidden=false;
+  const passo=t=>{inicio=inicio||t;const k=Math.min(1,(t-inicio)/dur),s=tt*k,[i,q]=acha(T,s),p=em(i,q),m=C[i]+((C[i+1]??C[i])-C[i])*q;mk.setLngLat(p);mk.getElement().style.visibility='visible';
+    if(t-feito>45||k==1){feito=t;map.getSource('feito').setData({type:'Feature',geometry:{type:'LineString',coordinates:[...X.slice(0,i+1),p]}});const[j]=acha(pace.map(a=>a[0]),m/1000);$('mp-info').innerHTML=`<span><b>${(m/1000).toFixed(2).replace('.',',')}</b> km</span><span><b>${hms(pace[j][1])}</b> /km</span><span><b>${hms(s)}</b></span>`}
+    if(k<1)tocando=requestAnimationFrame(passo);else{tocando=setTimeout(para,1600)}};
+  tocando=requestAnimationFrame(passo);botoes();
+}
+async function abre(d){
+  fecha();const eu=++vez;dados={...d,X:d.P.map(a=>[a[1],a[0]]),tres:false};const g=degrade();
+  $('mp-leg').innerHTML=dados.l-dados.r<15?'':`<span>${hms(dados.l)}</span><i></i><span>${hms(dados.r)}</span>`;$('mp-leg').hidden=dados.l-dados.r<15;botoes();
+  let M;try{M=await carrega()}catch{return}if(eu!=vez)return;
+  try{map=new M.Map({container:'mapgl',style:estilo(),center:dados.X[0],zoom:14,attributionControl:{compact:true},interactive:true,maxPitch:65,pitchWithRotate:true,fadeDuration:150})}catch{map=null;return} // sem WebGL fica o traçado simples
+  for(const g1 of['dragPan','scrollZoom','touchZoomRotate','doubleClickZoom','dragRotate','touchPitch','keyboard','boxZoom'])map[g1].disable();
+  map.on('error',()=>{});enquadra(false);
+  const poe=()=>{if(eu!=vez||!map||map.getSource('rota'))return;const linha={type:'Feature',geometry:{type:'LineString',coordinates:dados.X}},lay={'line-cap':'round','line-join':'round'};
+    map.addSource('rota',{type:'geojson',lineMetrics:true,data:linha});map.addSource('feito',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[]}}});const sob=map.getLayer('n-rua')?'n-rua':undefined;
+    map.addLayer({id:'brilho',type:'line',source:'rota',layout:lay,paint:{'line-color':'#1fd15f','line-width':zw(11,10,17,26),'line-blur':zw(11,8,17,20),'line-opacity':.3}},sob);
+    map.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':zw(11,5,17,11)}},sob);
+    map.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':zw(11,3,17,7),...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},sob);
+    map.addLayer({id:'feito',type:'line',source:'feito',layout:lay,paint:{'line-color':'#eafff0','line-width':zw(11,3,17,7)}},sob);
+    const X=dados.X,A=X[0],B=X.at(-1),perto=Math.hypot((A[0]-B[0])*Math.cos(A[1]*Math.PI/180),A[1]-B[1])*111195<150,poeM=(e,p,o={})=>new M.Marker({element:e,...o}).setLngLat(p).addTo(map);
+    for(let k=1;k<=Math.floor(dados.km+.001);k++)if(dados.km*1000-k*1000>90&&dados.km<=25)poeM(el('mk-km',`<b>${k}</b>`),naDist(k*1000));
+    poeM(el('mk-pt ini','<i></i>'),A,{offset:perto?[-14,0]:[0,0]});poeM(el('mk-pt fim','<svg class="i"><use href="#i-flag"/></svg>'),B,{offset:perto?[14,0]:[0,0]});
+    if(dados.rapido)poeM(el('mk-md',dados.rapido.svg),naDist(dados.rapido.meio),{anchor:'bottom',offset:[0,4]});
+    mk=poeM(el('mk-eu','<i></i>'),A);mk.getElement().style.visibility='hidden';
+    $('map').classList.add('pronto');
+    if(!calmo()){map.setPaintProperty('rota','line-opacity',0);map.setPaintProperty('rota','line-opacity-transition',{duration:350});const C=dados.C,tt=C.at(-1),fonte=map.getSource('feito');let t0=0;
+      const risca=t=>{if(eu!=vez||!map||tocando)return;t0=t0||t;const k=Math.min(1,(t-t0)/1100),e=1-(1-k)**3,[i]=acha(C,tt*e);fonte.setData({type:'Feature',geometry:{type:'LineString',coordinates:[...X.slice(0,i+1),naDist(tt*e)]}});if(k<1)requestAnimationFrame(risca);else{map.setPaintProperty('rota','line-opacity',1);setTimeout(()=>{if(eu==vez&&map&&!tocando)fonte.setData({type:'Feature',geometry:{type:'LineString',coordinates:[]}})},360)}};requestAnimationFrame(risca)}};
+  if(map.isStyleLoaded())poe();else map.once('styledata',()=>{const t=()=>{if(eu!=vez||!map)return;try{poe()}catch{setTimeout(t,80)}};t()});
+}
+function fecha(){vez++;if(tocando){cancelAnimationFrame(tocando);clearTimeout(tocando);tocando=0}$('mp-info').hidden=true;$('map').classList.remove('pronto','cheio');document.documentElement.style.overflow='';mk=null;if(map){try{map.remove()}catch{}map=null}}
+document.addEventListener('DOMContentLoaded',()=>{
+  $('mp-play').onclick=toca;$('mp-tela').onclick=()=>tela(!$('map').classList.contains('cheio'));$('mp-alvo').onclick=()=>map&&enquadra(true);
+  $('mp-3d').onclick=()=>{if(!map)return;dados.tres=!dados.tres;enquadra(true);botoes()};
+  $('mapgl').addEventListener('click',e=>{if(!$('map').classList.contains('cheio')&&!e.target.closest('.maplibregl-ctrl'))tela(true)});
+  document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('map').classList.contains('cheio'))tela(false)});
+});
+return{abre,fecha,marca:m=>{if(!tocando)marca(m)}};
+})();
