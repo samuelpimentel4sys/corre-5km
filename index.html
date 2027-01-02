@@ -352,7 +352,8 @@ const D=t=>{t=Math.max(0,t);if(c.walk)return t/600;if(c.livre&&!c.w)return t/480
 const at=T=>{const t=T-warm();if(c.walk)return{k:'walk',left:0,len:1};if(t<0)return{k:'warm',left:-t,len:300};if(c.livre){if(c.tmp&&t>=c.tmp)return{k:'walk',left:0,len:1,fim:true};if(!c.w)return c.tmp?{k:'run',left:c.tmp-t,len:c.tmp}:{k:'run',left:0,len:1}}const y=c.r+c.w,x=t%y;return x<c.r?{k:'run',left:c.r-x,len:c.r}:{k:'walk',left:y-x,len:c.w}};
 
 // GPS
-let wid=null,anc=null,acc=null,v=0,seen=0,win=[];
+let wid=null,anc=null,acc=null,v=0,seen=0,win=[],buf=[];
+const bp=T=>{while(buf.length&&buf.at(-1).T>=T)buf.pop();buf.push({T,d:s.wg+s.g});while(T-buf[0].T>200)buf.shift()};
 const hav=(a,b)=>{const k=Math.PI/180,x=Math.sin((b.la-a.la)*k/2),y=Math.sin((b.lo-a.lo)*k/2);return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a.la*k)*Math.cos(b.la*k)*y*y))};
 function gpsOn(){
   if(s.man||wid!=null)return;
@@ -364,10 +365,10 @@ function gpsOff(){if(wid!=null)navigator.geolocation.clearWatch(wid);wid=null;an
 function manual(m){gpsOff();if(s)s.man=true;say(m);draw()}
 function fix(p){
   const o=p.coords;acc=o.accuracy;seen=Date.now();
-  if(!s||!s.live||au.paused){anc=null;v=0;win=[];return}
+  if(!s||!s.live||au.paused){anc=null;v=0;win=[];buf=[];return}
   if(acc>50)return;
   const q={la:o.latitude,lo:o.longitude,T:s.t},sp=o.speed!=null&&o.speed>=0?o.speed:null;
-  if(sp!=null)v=v?v*.7+sp*.3:sp;
+  if(sp!=null){v=v?v*.7+sp*.3:sp}
   const W=warm(),pt=a=>s.pts.push([+a.la.toFixed(6),+a.lo.toFixed(6),a.at]);
   q.at=Date.now();if(!anc){anc=q;if(q.T>W)pt(q);return}
   const d=hav(anc,q),dt=q.T-anc.T,min=sp!=null&&sp>.5?3:Math.max(4,Math.min(acc*.4,12));
@@ -376,8 +377,8 @@ function fix(p){
   const t0=anc.T-W,prev=anc;anc=q;
   win.push({T:q.T,d});while(win.length>1&&q.T-win[0].T>20)win.shift();
   if(sp==null&&win.length>1)v=win.slice(1).reduce((a,x)=>a+x.d,0)/(q.T-win[0].T);
-  if(q.T<=W){s.wg+=d;s.wp=s.wp||[];if(!s.wp.length)s.wp.push([prev.la,prev.lo,prev.at]);s.wp.push([q.la,q.lo,q.at]);return}
-  const g0=s.g;s.g+=d;if(!s.pts.length)pt(prev);pt(q);
+  if(!buf.length)bp(prev.T);if(q.T<=W){s.wg+=d;bp(q.T);s.wp=s.wp||[];if(!s.wp.length)s.wp.push([prev.la,prev.lo,prev.at]);s.wp.push([q.la,q.lo,q.at]);return}
+  const g0=s.g;s.g+=d;bp(q.T);if(!s.pts.length)pt(prev);pt(q);
   while(s.m.length<c.km&&s.g>=(s.m.length+1)*1000){const n=s.m.length+1,t=t0+(n*1000-g0)/d*dt;s.m.push(t);if(n==c.km)return end();split(n,t)}
 }
 const split=(n,t)=>{const d=t-n*MAX;say(`Km ${n} em ${f(t-(s.m[n-2]||0))}. ${c.walk||c.livre?'Bom ritmo':d<=0?f(-d)+' de folga':f(d)+' acima do limite'}.`);lastSave=0;draw()};
@@ -597,6 +598,19 @@ function planos(){
   const mu=mudou();$('criar').textContent=novo?'Criar plano':mu?'Salvar alterações':'Tudo salvo';$('criar').disabled=!mu;$('desc').hidden=novo||!mu;$('volta').textContent='‹ Planos';$('usar').hidden=novo||mu||P.id==ativo||P.fim<hj;$('apaga').hidden=novo;$('apaga').textContent='Excluir plano';
 }
 const DUR=[['1 semana',7],['1 mês',0,1],['2 meses',0,2],['3 meses',0,3]],fimDe=(a,i)=>{const[,d,m]=DUR[i];if(!m)return day(a,d-1);const t=new Date(a.getFullYear(),a.getMonth()+m,1),u=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return day(new Date(t.getFullYear(),t.getMonth(),Math.min(a.getDate(),u+1)),-1)};
+// pace na tela: distância dividida pelo tempo nos últimos 20 s, só dentro da fase atual.
+// Calibrado com uma corrida real: erro médio de 20 s/km, contra 33 s do pace instantâneo.
+// Pula 8 s da troca entre correr e caminhar; falha de GPS de até 9 s não conta como parada. Atualiza a cada 3 s, arredondando de 5 em 5 s.
+let est={};
+const metros=x=>{const n=buf.length;if(!n||x<=buf[0].T)return n?buf[0].d:0;for(let i=n-1;i>0;i--)if(buf[i-1].T<=x){const a=buf[i-1],b=buf[i];return a.d+(b.d-a.d)*Math.min(1,(x-a.T)/((b.T-a.T)||1))}return buf[n-1].d};
+const ritmoEntre=(a,b)=>{const m=b-a>=5?(metros(b)-metros(a))/(b-a):0;return m>.6?Math.round(Math.min(1000/m,1799)/5)*5:0};
+function calmo(T,a){
+  const el=a.len>1?a.len-a.left:1e9,ini=T-el,k=a.k+Math.round(ini/2);
+  if(est.k!=k){const u=est.f=='run'&&a.k=='walk'&&est.ini>-1&&buf.length&&buf[0].T<=est.ini+12?ritmoEntre(Math.max(est.ini+6,buf[0].T),ini):0;est={k,f:a.k,ini,t:-9,v:0,ult:u}}
+  if(el<15||!buf.length)return 0;
+  if(T-est.t>=3||T<est.t){const f0=buf.at(-1).T,x=T-f0>9?T:f0,i=Math.max(ini+8,x-20,buf[0].T);est.t=T;est.v=ritmoEntre(i,x)}
+  return est.v;
+}
 function draw(){
   if(!s)return;
   if(s.live&&au.readyState&&!au.seeking)s.t=au.currentTime;
@@ -605,10 +619,10 @@ function draw(){
   $('band').className=off?'off':a.k;const ph=off?'Pausado':{warm:'Aquecimento',run:'Corra',walk:'Caminhe'}[a.k];if($('ph').textContent!=ph)$('ph').textContent=ph;
   $('cd').textContent=f(Math.ceil(a.left));$('pb').firstChild.style.width=(c.walk?km/c.km:1-a.left/a.len)*100+'%';if(c.walk)$('cd').textContent=k2(Math.max(0,c.km-km));
   $('sub').textContent=c.walk?`km que faltam para fechar ${c.km}`:W?'Caminhada leve, não conta no treino':a.k=='run'?`Em seguida: caminhar ${f(c.w)}`:`Em seguida: correr ${f(c.r)}`;
-  const tgt=a.k=='run'?pace():WP,np=!off&&fresh&&v>.6?Math.min(1000/v,1799):0,half=a.k=='run'?30:45,df=np-tgt;
+  const tgt=a.k=='run'?pace():WP,np=!off&&fresh?calmo(T,a):0,trc=!off&&fresh&&a.len>1&&a.len-a.left<15,cedo=a.len>1&&a.len-a.left<20,sb=G&&s.g>=50&&s.g/1000*MAX-t>=0,half=a.k=='run'?30:45,df=np-tgt;
   $('npl').textContent=G?'Pace atual, min por km':'Pace alvo, min por km';$('np').textContent=G?(np?f(np):'-:--'):f(tgt);
   $('gau').style.visibility=G&&np&&!W&&!c.walk?'':'hidden';$('gau').lastChild.style.left=Math.max(2,Math.min(98,50-df/half*12))+'%';
-  $('tip').textContent=W||!G||c.walk?'':!np?`Alvo ${f(tgt)}`:df>half?`Acelere, alvo ${f(tgt)}`:df<-half&&a.k=='run'?`Segure, alvo ${f(tgt)}`:`No ritmo, alvo ${f(tgt)}`;
+  $('tip').textContent=W||!G||c.walk?'':!np?trc?a.k=='walk'&&est.ult?`Última corrida: ${f(est.ult)}, alvo ${f(pace())}`:`Medindo o pace, alvo ${f(tgt)}`:`Alvo ${f(tgt)}`:cedo?`Alvo ${f(tgt)}`:df>half?sb?'Pode seguir assim, sua média tem folga':`Acelere um pouco, alvo ${f(tgt)}`:df<-half&&a.k=='run'?`Segure, alvo ${f(tgt)}`:`No ritmo, alvo ${f(tgt)}`;
   const wk=W&&G;$('dist').textContent=k2(wk?s.wg/1000:km);$('du').textContent=wk?'Aquecimento':'Distância';
   $('tot').textContent=f(Math.floor(W?T:t));
   const has=G?s.g>=50:n>0,p=G?t/(s.g/1000):n?s.m[n-1]/n:0,fo=G?s.g/1000*MAX-t:n?n*MAX-s.m[n-1]:0;
