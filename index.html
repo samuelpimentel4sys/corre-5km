@@ -105,6 +105,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 .dt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#ed input{display:block;width:100%;min-height:46px;margin-top:4px;padding:0 10px;border:0;background:var(--fill);color:var(--ink);font:600 16px "Chakra Petch",sans-serif;-webkit-appearance:none;appearance:none}
 #dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #dias button{padding:0;font-size:14px;--c:8px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}#dias button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.stp button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .stp.g{grid-template-columns:44px 78px 44px}
 #cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
 #cal>span{font-size:13px;color:var(--mut);padding-bottom:4px}
@@ -266,12 +267,31 @@ function schedule(P,now=new Date()){
   for(let x=a;x<=b;x=day(x,1)){if(x<ini&&x<t0||!P.dias[(x.getDay()+6)%7])continue;const q=peso(x);wt+=q;if(x<t0||+x==+t0&&kmOn(x)>=1){wp+=q;np++}else fut.push({x,q,km:0})}
   const L=Math.ceil(Math.max(0,P.meta-sum)-.05),W=fut.reduce((a,z)=>a+z.q,0);
   fut.forEach(z=>{z.raw=L*z.q/W;z.km=Math.min(10,Math.floor(z.raw))});
-  // km fixos: segue de k em k até fechar a meta e termina antes
-  if(P.k&&P.k*fut.length>=L){let z0=L;fut.forEach(z=>{z.km=Math.min(P.k,z0);z0-=z.km;z.raw=z.km})}
+  // dias fortes perto de k, os outros leves (3, 2 ou 1 km), usando todos os dias até fechar a meta
+  const N=fut.length,fx=!!P.k&&N>0&&L>0&&P.k*N>=L-.5;
+  if(P.base){
+    // plano salvo: mantém o calendário e corrige só a diferença de quem faltou ou correu a mais
+    fut.forEach(z=>{z.km=P.base[iso(z.x)]||0});let x=L-fut.reduce((a,z)=>a+z.km,0);const sp=z=>z.x.getDate()*7%31;
+    for(let g=0;x&&g<12;g++){const v=[...fut].sort((a,b)=>x>0?a.km-b.km||sp(a)-sp(b):b.km-a.km||sp(a)-sp(b));for(const z of v){if(x>0&&z.km<10){z.km++;x--}else if(x<0&&z.km>(g<10?1:0)){z.km--;x++}if(!x)break}}
+    fut.forEach(z=>z.raw=z.km);
+  }else if(fx){
+    const e0=L>=2*N?2:L>=N?1:0,S=Math.max(0,Math.min(N,(L-e0*N)/Math.max(.5,P.k-e0))),t=S/N,forte=fut.map((_,i)=>Math.floor((np+i+1)*t+.5)>Math.floor((np+i)*t+.5));
+    // véspera foi o primeiro treino: hoje é leve
+    if(forte[0]&&fut[0].x-first<1.5*864e5){const q=forte.indexOf(false);if(q>0){forte[0]=false;forte[q]=true}}
+    // contadores contam desde o começo do plano, para o calendário não mudar a cada dia
+    const m0=Math.floor(np*t+.5);let m=m0,z0=L;
+    fut.forEach((z,i)=>{z.km=0;if(forte[i]){z.km=Math.min(z0,10,Math.round(P.k*(m+1)+1e-6)-Math.round(P.k*m+1e-6));m++;z0-=z.km}});
+    const lv=fut.filter((_,i)=>!forte[i]),n1=lv.length,teto=Math.max(1,Math.ceil(P.k)-1),c0=np-m0;
+    for(let i=N-1;i>=0&&n1&&z0<Math.min(n1,L);i--)if(forte[i]&&fut[i].km>1){fut[i].km--;z0++}
+    if(n1){const md=Math.round(z0/n1);lv.forEach((z,i)=>{z.km=z0<n1?0:Math.min(teto,Math.max(1,md+[0,1,-1][(c0+i)%3]))});
+      // acerta a soma mexendo primeiro nos últimos dias leves
+      let x=z0-lv.reduce((a,z)=>a+z.km,0);for(let g=0;x&&g<40;g++)for(let i=n1-1;i>=0&&x;i--){const z=lv[i];if(x>0&&z.km<(g<20?teto:10)){z.km++;x--}else if(x<0&&z.km>1){z.km--;x++}}}
+    fut.forEach(z=>z.raw=z.km);
+  }
   let rest=L-fut.reduce((a,z)=>a+z.km,0);const ord=[...fut].sort((a,b)=>(b.raw-Math.floor(b.raw))-(a.raw-Math.floor(a.raw)));
   while(rest>0){let m=0;for(const z of ord)if(rest>0&&z.km<10){z.km++;rest--;m=1}if(!m)break}
   const sch={};fut.forEach(z=>{if(z.km)sch[z.x.toDateString()]=z.km});const ks=Object.values(sch),n=ks.length;
-  return{sch,sum,tt,n,sobra:rest,left:Math.max(0,P.meta-sum),min:n?Math.min(...ks):0,max:n?Math.max(...ks):0,med:n?L/n:0,esp:P.k?Math.min(P.meta,P.k*np):wt?P.meta*wp/wt:0,ult:fut.filter(z=>z.km).at(-1)?.x,vagas:fut.length,falta:L};
+  return{fx,sch,sum,tt,n,sobra:rest,left:Math.max(0,P.meta-sum),min:n?Math.min(...ks):0,max:n?Math.max(...ks):0,med:n?L/n:0,esp:P.k?P.meta*np/Math.max(1,np+N):wt?P.meta*wp/wt:0,leve:fx?[...new Set(fut.map(z=>z.km))].filter(a=>a&&a<Math.floor(P.k)).sort():[],vagas:fut.length,falta:L};
 }
 const dm=t=>dia(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}),one=a=>a.toFixed(1).replace('.',','),esc=t=>t.replace(/[&<>"']/g,a=>`&#${a.charCodeAt(0)};`);
 const titulo=P=>{const a=dia(P.ini),b=dia(P.fim);return P.nome||(a.getDate()==1&&+b==+new Date(a.getFullYear(),a.getMonth()+1,0)?`${P.meta} km em ${a.toLocaleDateString('pt-BR',{month:'long'})}`:`${P.meta} km, ${dm(P.ini)} a ${dm(P.fim)}`)};
@@ -369,11 +389,12 @@ function detail(h){
   }
 }
 const prof=(r,w,wa,k=c.km)=>{if(c.walk)return '<i class="w" style="flex:1"></i>'.repeat(k*4);const TOTAL=GOAL*k,n=Math.ceil(TOTAL/(r+w));let t=TOTAL,o=wa?'<i class="a" style="flex:300"></i>':'';for(let i=0;i<n;i++){const a=Math.min(r,t);t-=a;const b=Math.min(w,t);t-=b;if(a>0)o+=`<i style="flex:${a}"></i>`;if(b>0)o+=`<i class="w" style="flex:${b}"></i>`}return o};
-const resumo=(P,Q)=>{const avg=Q.sum?Q.tt/Q.sum:0,df=Q.sum-Q.esp,hj=iso(new Date());return`<div class="bar"><i style="width:${Math.min(100,Q.sum/P.meta*100)}%"></i><u style="left:${Math.min(99,Q.esp/P.meta*100)}%"></u></div><p class="m">${!Q.left?'<b class="ok">Meta batida!</b>':P.fim<hj?`Encerrado com ${one(Q.sum)} de ${P.meta} km.`:`Faltam ${one(Q.left)} km em ${Q.n} ${Q.n==1?'treino':'treinos'}. ${P.ini>hj?'':Q.sobra>0?`<b class="bad">Não cabe mais no prazo: faltariam ${Q.sobra} km.</b>`:df<-1?`<b class="bad">${one(-df)} km abaixo do previsto. ${P.k&&Q.max==P.k?`A meta agora fecha em ${dm(iso(Q.ult))}.`:`Os próximos dias subiram para até ${Q.max} km.`}${Q.max>6?' É muito: considere baixar a meta.':''}</b>`:'<b class="ok">Km em dia.</b>'}`}</p>${Q.sum?`<div class="row" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><span>Pace médio<br><span class="m">limite ${f(P.pace)} por km</span></span><b class="n ${avg<=P.pace?'ok':'bad'}" style="font-size:22px">${f(avg)}</b></div>${Q.left&&avg>P.pace?`<p class="m" style="margin-top:8px">Para voltar à média, faça o restante a ${f((P.meta*P.pace-Q.tt)/Q.left)} por km.</p>`:''}`:''}`};
+const resumo=(P,Q)=>{const avg=Q.sum?Q.tt/Q.sum:0,df=Q.sum-Q.esp,hj=iso(new Date());return`<div class="bar"><i style="width:${Math.min(100,Q.sum/P.meta*100)}%"></i><u style="left:${Math.min(99,Q.esp/P.meta*100)}%"></u></div><p class="m">${!Q.left?'<b class="ok">Meta batida!</b>':P.fim<hj?`Encerrado com ${one(Q.sum)} de ${P.meta} km.`:`Faltam ${one(Q.left)} km em ${Q.n} ${Q.n==1?'treino':'treinos'}. ${P.ini>hj?'':Q.sobra>0?`<b class="bad">Não cabe mais no prazo: faltariam ${Q.sobra} km.</b>`:df<-1?`<b class="bad">${one(-df)} km abaixo do previsto. Os próximos dias vão até ${Q.max} km.${Q.max>6?' É muito: considere baixar a meta.':''}</b>`:'<b class="ok">Km em dia.</b>'}`}</p>${Q.sum?`<div class="row" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><span>Pace médio<br><span class="m">limite ${f(P.pace)} por km</span></span><b class="n ${avg<=P.pace?'ok':'bad'}" style="font-size:22px">${f(avg)}</b></div>${Q.left&&avg>P.pace?`<p class="m" style="margin-top:8px">Para voltar à média, faça o restante a ${f((P.meta*P.pace-Q.tt)/Q.left)} por km.</p>`:''}`:''}`};
 function home(){
   const now=new Date(),wd=(now.getDay()+6)%7,td=now.toDateString(),hj=iso(now),doneT=kmOn(now)>=1;
   A=plans.find(a=>a.id==ativo)||null;
   if(!s&&(!A||A.fim<hj)){const z=plans.find(a=>a.ini<=hj&&a.fim>=hj);if(z){A=z;ativo=z.id;grava()}}
+  if(!s&&A&&!A.base&&A.fim>=hj){const Z=schedule(A,now).sch;if(Object.keys(Z).length){A.base=Object.fromEntries(Object.entries(Z).map(([d,k])=>[iso(new Date(d)),k]));grava()}}
   const B=A||VAZIO,M=mix(B),Q=SA=schedule(B,now),p0=planOf(now);
   let n=p0?0:1;while(n<400&&!planOf(day(now,n)))n++;
   const own=c.ov==td,nx=planOf(day(now,n)),tem=!!nx;
@@ -410,7 +431,7 @@ const num=(v,lo,hi)=>typeof v=='number'&&isFinite(v)&&v>=lo&&v<=hi;
 function confere(b){
   if(!b||b.app!='corre-5km'||!Array.isArray(b.hist)||!Array.isArray(b.planos))return null;
   const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.add?{add:true}:{})}));
-  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k)}:{})}));
+  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k*10)/10}:{})}));
   const R={};for(const h of H){const x=b.rotas?.[h.at];if(typeof x=='string'&&/^[-\d,]+$/.test(x))R[h.at]=x}
   return{hist:H,planos:L,ativo:b.ativo,rotas:R,ajustes:b.ajustes||{},em:b.em};
 }
@@ -431,7 +452,7 @@ function planos(){
   $('dias').innerHTML=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>`<button data-i="${i}" aria-pressed="${!!P.dias[i]}">${d}</button>`).join('');
   $('gv').textContent=P.meta+' km';$('pv').textContent=f(P.pace);
   $('sug').hidden=!P.r&&!P.k;$('rv').textContent=M.walk?'–':f(M.r);$('wv').textContent=M.walk?'sempre':f(M.w);$('wi').textContent=`a ${f(WP)} por km`;
-  $('rr').textContent=M.walk?'só caminhada':f(M.rp)+' /km';const ig=P.k&&Q.max==P.k;$('kv').textContent=Q.n?ig?P.k:one(Q.med):'–';$('ki').textContent=Q.n&&ig?`fecha a meta em ${dm(iso(Q.ult))}`:Q.n?(Q.min==Q.max?'todos iguais':`varia de ${Q.min} a ${Q.max}`):'';$('gi').textContent='não muda sozinha';$('nt').textContent=Q.n;
+  $('rr').textContent=M.walk?'só caminhada':f(M.rp)+' /km';const ig=Q.fx&&Q.n;$('kv').textContent=Q.n?one(ig?P.k:Q.med):'–';$('ki').textContent=Q.n&&ig?Q.leve.length?`dias fortes; leves de ${Q.leve[0]==Q.leve.at(-1)?Q.leve[0]:Q.leve[0]+' a '+Q.leve.at(-1)}`:'quase todos iguais':Q.n?(Q.min==Q.max?'todos iguais':`varia de ${Q.min} a ${Q.max}`):'';$('gi').textContent='não muda sozinha';$('nt').textContent=Q.n;
     const av=E.msg||(P.fim<hj?'':Q.sobra>0?`Não cabe: faltariam ${Q.sobra} km. Marque mais dias, aumente o prazo ou reduza a meta.`:M.hard?(P.r?`Para fechar ${f(M.goal)} assim, você teria que correr a ${f(M.rp)}, mais rápido que seu ritmo confortável (${f(RP)}). Corra por mais tempo ou caminhe menos.`:'Esse pace está acima do seu ritmo atual. Suba o limite ou espere ganhar fôlego.'):Q.max>6?`Há treinos de até ${Q.max} km, pesado para quem está voltando. Marque mais dias, aumente o prazo ou reduza a meta.`:P.dias.every(Boolean)?'Sem nenhum dia de descanso, o risco de lesão sobe. Deixe ao menos um.':'');
   $('avi').className=av?'bad':'m';$('avi').style.fontWeight=av?600:400;$('avi').textContent=av||(M.walk?'Nesse pace, caminhar rápido já basta.':P.r?`Intervalo escolhido por você. A média fecha em ${f(M.goal)}.`:`Intervalo mais leve que fecha a média em ${f(M.goal)}, pouco abaixo do limite.`);E.msg='';
   // calendário, um mês por vez
@@ -501,32 +522,36 @@ $('bky').onclick=()=>{if(!bkp)return;const H=new Map(hist.map(h=>[h.at||h.d+h.t,
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){say('');if(!mudou())E=null;home();view(b.dataset.t)}};
 $('hist').onclick=e=>{const b=e.target.closest('button');if(b)detail(hist[b.dataset.i])};
 $('test').onclick=()=>{src(true);au.play().catch(()=>say('O som não tocou. Aumente o volume e tente de novo.'))};
-const mud=()=>home();
+// a média escolhida vale enquanto couber no plano; se não couber, volta ao cálculo do app
+const mud=()=>{delete E.base;if(E.k&&!schedule(E).fx){E.msg=`${one(E.k)} km por treino não fecha mais a meta. Recalculei os km.`;delete E.k}home()};
 const abre=P=>{E=P&&{...P,dias:[...P.dias],orig:P.id?foto(P):''};mesV=null;home();scrollTo(0,0)};
 $('lista').onclick=e=>{const b=e.target.closest('button');if(b)abre(plans.find(a=>a.id==b.dataset.id))};
 $('volta').onclick=()=>{if(mudou()&&$('volta').textContent!='Sair sem salvar?'){$('volta').textContent='Sair sem salvar?';return}abre(null)};
 $('desc').onclick=()=>abre(plans.find(a=>a.id==E.id));
 $('novo').onclick=()=>{const t=new Date(),hj=iso(t),B=A||VAZIO,ini=A&&A.fim>=hj?day(dia(A.fim),1):t;abre({id:0,nome:'',ini:iso(ini),fim:iso(fimDe(ini,1)),meta:A?A.meta:60,pace:B.pace,dias:[...B.dias],auto:true})};
 const dias=P=>Math.round((dia(P.fim)-dia(P.ini))/864e5)+1;
-const prazo=(ini,fim)=>{const d0=dias(E);if(!ini||!fim||fim<ini){E.msg='O fim precisa ser depois do começo.';return home()}if((dia(fim)-dia(ini))/864e5>366){E.msg='O plano pode ter até 1 ano.';return home()}E.ini=ini;E.fim=fim;delete E.k;if(E.auto)E.meta=Math.max(5,Math.round(E.meta/d0*dias(E)/5)*5);mesV=null;mud()};
+const prazo=(ini,fim)=>{const d0=dias(E);if(!ini||!fim||fim<ini){E.msg='O fim precisa ser depois do começo.';return home()}if((dia(fim)-dia(ini))/864e5>366){E.msg='O plano pode ter até 1 ano.';return home()}E.ini=ini;E.fim=fim;if(E.auto)E.meta=Math.max(5,Math.round(E.meta/d0*dias(E)/5)*5);mesV=null;mud()};
 $('dur').onclick=e=>{const b=e.target.closest('button');if(b)prazo(E.ini,iso(fimDe(dia(E.ini),+b.dataset.i)))};
 $('ini').onchange=()=>{const v=$('ini').value;if(!v)return home();const n=dias(E),i=DUR.findIndex((_,i)=>iso(fimDe(dia(E.ini),i))==E.fim);prazo(v,iso(i<0?day(dia(v),n-1):fimDe(dia(v),i)))};
 $('fim').onchange=()=>prazo(E.ini,$('fim').value);
 $('nome').oninput=()=>{E.nome=$('nome').value.trim();mud()};
-$('dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(E.dias[i]&&E.dias.filter(Boolean).length==1)return;E.dias[i]=E.dias[i]?0:1;delete E.k;mud();$('dias').children[i].focus()};
-const ad=(k,d,lo,hi)=>()=>{E[k]=Math.min(hi,Math.max(lo,E[k]+d));if(k=='meta'){E.auto=false;delete E.k;E.meta=Math.round(E.meta/5)*5||5}mud()};
+$('dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(E.dias[i]&&E.dias.filter(Boolean).length==1)return;E.dias[i]=E.dias[i]?0:1;mud();$('dias').children[i].focus()};
+const ad=(k,d,lo,hi)=>()=>{E[k]=Math.min(hi,Math.max(lo,E[k]+d));if(k=='meta'){E.auto=false;E.meta=Math.round(E.meta/5)*5||5}mud()};
 $('g-').onclick=ad('meta',-5,5,1000);$('g+').onclick=ad('meta',5,5,1000);$('p-').onclick=ad('pace',-5,300,720);$('p+').onclick=ad('pace',5,300,720);
 // mexer em correr ou caminhar recalcula o ritmo da corrida
 const iv=(k,d,lo,hi)=>()=>{const M=mix(E),z={r:M.r,w:M.w};z[k]=Math.min(hi,Math.max(lo,z[k]+d));E.r=z.r;E.w=z.w;mud()};
 $('r-').onclick=iv('r',-30,30,1200);$('r+').onclick=iv('r',30,30,1200);$('w-').onclick=iv('w',-30,30,300);$('w+').onclick=iv('w',30,30,300);
 $('sug').onclick=()=>{delete E.r;delete E.w;delete E.k;mud()};
-// a meta nunca muda sozinha. km por treino mantém os dias da semana e muda quando o plano termina
+// a meta nunca muda sozinha. km por treino define os dias fortes; os leves completam a meta
 const km1=d=>()=>{const Q=schedule(E),v=E.k||Q.med;if(!Q.vagas||!Q.falta){E.msg='Não há treinos restantes neste período.';return home()}
-  const k=Math.min(10,Math.max(1,d>0?Math.floor(v+1e-6)+1:Math.ceil(v-1e-6)-1));
-  if(k*Q.vagas<Q.falta){E.msg=`Com ${k} km por treino faltariam ${Q.falta-k*Q.vagas} km para a meta. Marque mais dias da semana ou aumente o prazo.`;return home()}E.k=k;mud()};
+  const k=Math.min(10,Math.max(1,Math.round(v*10+d)/10));
+  if(k*Q.vagas<Q.falta-.5){E.msg=`Com ${one(k)} km por treino faltariam ${Math.ceil(Q.falta-k*Q.vagas)} km para a meta. Marque mais dias da semana ou aumente o prazo.`;return home()}E.k=k;mud()};
 $('k+').onclick=km1(1);$('k-').onclick=km1(-1);
+// segurar o botão muda rápido
+for(const i of['k+','k-']){let t=0;const b=$(i),para=()=>{clearTimeout(t);t=0},rep=()=>{b.onclick();t=setTimeout(rep,110)};b.addEventListener('pointerdown',()=>{para();t=setTimeout(rep,450)});for(const e of['pointerup','pointercancel','pointerleave'])b.addEventListener(e,para);b.addEventListener('contextmenu',e=>e.preventDefault())}
 $('m-').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()-1,1);planos()};$('m+').onclick=()=>{mesV=new Date(mesV.getFullYear(),mesV.getMonth()+1,1);planos()};
 $('criar').onclick=()=>{if(!mudou())return;const hj=iso(new Date()),{id,nome,ini,fim,meta,pace,dias,r,w,k}=E,P={id:id||Date.now(),nome,ini,fim,meta,pace,dias,...(r?{r,w}:{}),...(k?{k}:{})};
+  const Z=schedule(P).sch;P.base=Object.fromEntries(Object.entries(Z).map(([d,k])=>[iso(new Date(d)),k]));
   if(id){plans=plans.map(a=>a.id==id?P:a);if(id==ativo)c.ov=''}else{plans.push(P);const at=plans.find(a=>a.id==ativo);if(!at||at.fim<hj)ativo=P.id}
   grava();abre(null)};
 $('usar').onclick=()=>{ativo=E.id;c.ov='';grava();home();scrollTo(0,0)};
