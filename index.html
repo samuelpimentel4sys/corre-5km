@@ -564,7 +564,8 @@ if(load('lastAt',0)){const l=load('last',[]);if(l.length>2)gravaRota(load('lastA
 // ---------- trechos mais rápidos, medalhas e gráficos
 const EF=[[500,'500 m'],[1000,'1 km'],[5000,'5 km'],[10000,'10 km']];
 // distância acumulada ajustada à do treino; 20 s sem ponto conta como pausa
-function trilha(h){const P=lerRota(h.at);if(P.length<3)if(!(C.at(-1)>5))return null;return null;const C=[0],T=[0],Q=[0];let q=0;for(let i=1;i<P.length;i++){const dt=(P[i][2]-P[i-1][2])/1000,br=dt>20;if(br)q=i;C.push(C[i-1]+(br?0:hav({la:P[i-1][0],lo:P[i-1][1]},{la:P[i][0],lo:P[i][1]})));T.push(T[i-1]+(br?0:dt));Q.push(q)}
+function trilha(h){const P=lerRota(h.at);if(P.length<3)return null;const C=[0],T=[0],Q=[0];let q=0;for(let i=1;i<P.length;i++){const dt=(P[i][2]-P[i-1][2])/1000,br=dt>20;if(br)q=i;C.push(C[i-1]+(br?0:hav({la:P[i-1][0],lo:P[i-1][1]},{la:P[i][0],lo:P[i][1]})));T.push(T[i-1]+(br?0:dt));Q.push(q)}
+  if(!(C.at(-1)>5))return null;
   const k=C.at(-1)>0?Math.min(1,h.km*1000/C.at(-1)):1;return{P,C:C.map(a=>a*k),T,Q}}
 function esforcos(h){
   const o={},R=trilha(h);
