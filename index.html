@@ -223,6 +223,11 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <div id="gxq" hidden style="margin-top:14px"><div id="gxn" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div><p id="gxt" style="margin-top:12px"></p><div style="display:grid;gap:10px;margin-top:12px"><button id="gxy" class="cta" style="min-height:50px"></button><button id="gxz">Manter os dois</button><button id="gxx">Cancelar</button></div></div><p id="gxm" role="status" style="margin-top:10px;font-weight:600"></p></section>
 <section class="card"><h3>Adicionar treino feito fora do app</h3><form id="add" novalidate style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><label class="m">Distância (km)<input class="campo" id="akm" inputmode="decimal" placeholder="3,01" autocomplete="off" required></label><label class="m">Tempo (min:s)<input class="campo" id="amin" inputmode="numeric" placeholder="23:59" autocomplete="off" required></label><div class="m" style="grid-column:1/-1"><span id="l-aday">Dia</span><input id="aday" type="hidden"><button type="button" class="campo data" id="b-aday" data-i="aday" aria-haspopup="dialog" aria-labelledby="l-aday b-aday"><span></span><svg class="i"><use href="#i-plan"/></svg></button></div><button class="cta" style="grid-column:1/-1;margin-top:4px;min-height:50px">Adicionar</button></form><p id="amsg" role="status" class="m" style="margin-top:10px"></p></section></div>
 <div id="hist"></div><button id="hmais" hidden style="width:100%;margin-top:14px;min-height:50px">Mostrar mais</button>
+<section class="card" id="nuv"><div class="row"><h3>Nuvem</h3><span class="tag" id="nvt"></span></div>
+<form id="nv0" novalidate><p class="m" style="margin:6px 0 12px">Entre para guardar treinos, percursos e planos. Se trocar de celular, tudo volta.</p><label class="m">E-mail<input class="campo" id="nve" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label class="m" style="display:block;margin-top:10px">Senha<input class="campo" id="nvs" type="password" autocomplete="current-password"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button class="cta" id="nvi">Entrar</button><button type="button" id="nvc">Criar conta</button></div><button type="button" id="nvq" style="background:none;width:100%;margin-top:4px;color:var(--mut);font-size:15px">Esqueci a senha</button></form>
+<form id="nv2" novalidate hidden><p class="m" style="margin:6px 0 12px">Crie a nova senha.</p><label class="m">Nova senha<input class="campo" id="nvn" type="password" autocomplete="new-password"></label><button class="cta" style="width:100%;margin-top:12px">Salvar nova senha</button></form>
+<div id="nv1" hidden><p class="m" id="nvp" style="margin:6px 0 12px;overflow-wrap:anywhere"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" id="nva">Atualizar agora</button><button type="button" id="nvx">Sair</button></div></div>
+<p id="nvm" role="status" style="margin-top:10px;font-weight:600"></p></section>
 <section class="card"><h3>Backup</h3><p class="m" id="bki" style="margin:6px 0 12px"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="bks" class="cta">Salvar backup</button><button id="bkr">Restaurar</button></div><input id="bkf" type="file" accept=".json,application/json" hidden><div id="bkq" hidden style="margin-top:12px"><p id="bkt"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button id="bky" class="cta">Restaurar agora</button><button id="bkn">Cancelar</button></div></div><p id="bkm" role="status" style="margin-top:10px;font-weight:600"></p></section>
 </div>
 </main>
@@ -315,11 +320,12 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 </div></nav>
 
 <script src="mapa.js"></script>
+<script src="nuvem.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),RATE=8000;
 const f=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},k2=x=>x.toFixed(2).replace('.',',');
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}if(k=='hist'||k=='planos'||k=='cfg4')window.Nuvem?.agenda()};
 const c2=load('cfg3',{});
 let plans=load('planos',null),ativo=load('ativo',0),c=load('cfg4',{km:3,r:60,w:120,ov:'',warm:c2.warm??true,gps:c2.gps??true}),hist=load('hist',[]),s=null,url=null,lock=null,lastSave=0,map=null;
 const view=v=>{if(document.body.dataset.v!=v){document.body.dataset.v=v;scrollTo(0,0)}document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))},say=m=>{clearTimeout(say.t);$('msg').textContent=$('hmsg').textContent=m;if(m)say.t=setTimeout(()=>say(''),15000)};
@@ -544,7 +550,7 @@ function home(){
   $('tots').innerHTML=[[k2(hist.filter(h=>h.at>=mon).reduce((a,h)=>a+h.km,0)),'km na semana'],[hist.length,hist.length==1?'treino':'treinos'],[isFinite(best)?f(best):'-:--','melhor 5 km']].map(a=>`<div><b class="n">${a[0]}</b><span class="m">${a[1]}</span></div>`).join('');
   atividades();
   const bk=load('bk',0),nv=hist.filter(h=>(h.at||0)>bk&&!h.add||h.add&&(h.cri||0)>bk).length;
-  $('bki').textContent=!bk?'Você ainda não fez backup. Treinos e planos estão só neste iPhone.':`Último backup em ${new Date(bk).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}. ${nv?`${nv} ${nv==1?'treino novo':'treinos novos'} desde então.`:'Nenhum treino novo desde então.'}`;
+  $('bki').textContent=Nuvem.como().dentro?'Com a nuvem ligada, este arquivo é uma cópia extra.':!bk?'Você ainda não fez backup. Treinos e planos estão só neste iPhone.':`Último backup em ${new Date(bk).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}. ${nv?`${nv} ${nv==1?'treino novo':'treinos novos'} desde então.`:'Nenhum treino novo desde então.'}`;
   save('cfg4',c);planos();evolucao();pintaDatas();
 }
 // cada treino precisa de um horário único, usado no backup e no mapa
@@ -643,12 +649,13 @@ function evolucao(mv){
   }
 }
 // backup: um arquivo com treinos, percursos, planos e ajustes
+const pac0=()=>({warm:!!c.warm,gps:!!c.gps,voz:c.voz!==false,ct:c.ct!==false,p5:c.p5!==false});
 const pac=()=>{const rotas={};for(const h of hist)if(h.at&&txtRota(h.at))rotas[h.at]=txtRota(h.at);return{app:'corre-5km',versao:1,em:Date.now(),hist,planos:plans,ativo,ajustes:{warm:c.warm,gps:c.gps,voz:c.voz!==false,ct:c.ct!==false,p5:c.p5!==false},rotas}};
 const num=(v,lo,hi)=>typeof v=='number'&&isFinite(v)&&v>=lo&&v<=hi;
 function confere(b){
   if(!b||b.app!='corre-5km'||!Array.isArray(b.hist)||!Array.isArray(b.planos))return null;
   const H=b.hist.filter(h=>h&&num(h.at,1e12,4e12)&&num(h.t,1,1e6)&&num(h.km,.001,500)).map(h=>({...(Array.isArray(h.p5)&&h.p5.every(a=>num(a,0,1e6))?{p5:h.p5.slice(0,400)}:{}),at:h.at,d:new Date(h.at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:h.t,km:h.km,m:(Array.isArray(h.m)?h.m:[]).filter(a=>num(a,0,1e6)),r:num(h.r,1,1e4)?h.r:60,w:num(h.w,1,1e4)?h.w:120,goal:num(h.goal,.001,500)?h.goal:5,walk:!!h.walk,wu:!!h.wu,est:!!h.est,...(h.prog&&num(h.prog.p,1,4e12)&&num(h.prog.i,0,200)?{prog:{p:h.prog.p,i:h.prog.i,ok:!!h.prog.ok,t:`Semana ${Math.floor(h.prog.i/3)+1}, treino ${h.prog.i%3+1}`}}:{}),...(h.add?{add:true}:{}),...(h.imp?{imp:true}:{}),...(typeof h.tt=='string'&&h.tt.trim()?{tt:h.tt.slice(0,60)}:{}),...(typeof h.nt=='string'&&h.nt.trim()?{nt:h.nt.slice(0,500)}:{}),...([1,2,3].includes(h.cf)?{cf:h.cf}:{})}));
-  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k*10)/10}:{}),...(a.tipo=='prova'&&DIST.includes(a.dist)&&[0,1,2].includes(a.niv)?{tipo:'prova',dist:a.dist,niv:a.niv,passo:num(a.passo,0,200)?Math.min(Math.floor(a.passo),ses(a).length):0}:{})}));
+  const D=/^\d{4}-\d\d-\d\d$/,L=b.planos.filter(a=>a&&num(a.id,1,4e12)&&D.test(a.ini)&&D.test(a.fim)&&a.ini<=a.fim&&(dia(a.fim)-dia(a.ini))/864e5<=367&&num(a.meta,1,1000)&&num(a.pace,200,1200)&&Array.isArray(a.dias)&&a.dias.length==7&&a.dias.some(Boolean)).map(a=>({id:a.id,nome:String(a.nome||'').slice(0,40),ini:a.ini,fim:a.fim,meta:a.meta,pace:a.pace,dias:a.dias.map(x=>x?1:0),...(num(a.r,30,1200)&&num(a.w,30,300)?{r:a.r,w:a.w}:{}),...(num(a.k,1,10)?{k:Math.round(a.k*10)/10}:{}),...(a.base&&typeof a.base=='object'&&Object.entries(a.base).every(([d,k])=>D.test(d)&&num(k,0,10))?{base:{...a.base}}:{}),...(a.tipo=='prova'&&DIST.includes(a.dist)&&[0,1,2].includes(a.niv)?{tipo:'prova',dist:a.dist,niv:a.niv,passo:num(a.passo,0,200)?Math.min(Math.floor(a.passo),ses(a).length):0}:{})}));
   const R={};for(const h of H){const x=b.rotas?.[h.at];if(typeof x=='string'&&/^[-\d,]+$/.test(x))R[h.at]=x}
   return{hist:H,planos:L,ativo:b.ativo,rotas:R,ajustes:b.ajustes||{},em:b.em};
 }
@@ -787,7 +794,7 @@ $('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep()
 $('skip').onclick=()=>{s.t=au.currentTime=warm();anc=null;draw()};
 $('km').onclick=()=>{const t=s.t-warm(),n=s.m.length+1;if(t-(s.m.at(-1)||0)<120)return say('Esse km já foi marcado há menos de 2 minutos.');s.m.push(t);n==c.km?end():split(n,t)};
 $('stop').onclick=end;
-const tira=()=>{const d=desf;hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{Mapa.esquece(cur.at);localStorage.removeItem('rota:'+cur.at)}catch{}
+const tira=()=>{const d=desf;hist=hist.filter(h=>h!==cur);save('hist',hist);if(cur.at)try{Mapa.esquece(cur.at);localStorage.removeItem('rota:'+cur.at);Nuvem.apaga(cur.at)}catch{}
   if(d&&d.h===cur){plans=JSON.parse(d.pl);grava();c.ov=d.ov;c.km=d.km;c.tr=d.tr}desf=null;cur=null;Mapa.fecha();home()};
 let dt1=0;const duas=(b,t,t2,fz)=>{clearTimeout(dt1);if(b.textContent!=t2){b.textContent=t2;dt1=setTimeout(()=>{if(b.textContent==t2)b.textContent=t},4000);return}b.textContent=t;fz()};
 $('del').onclick=()=>{if(!cur?.ex)duas($('del'),'Excluir treino','Toque de novo para excluir',()=>{tira();abaH('ativ');view('hist');evolucao()})};
@@ -839,7 +846,7 @@ $('gt').onclick=()=>{
     e=>{if(!gt)return;if(e.code==1){gtPara();$('gtn').innerHTML='';gtMostra('bad','Localização negada. Libere em Ajustes > Privacidade e Segurança > Serviços de Localização > Safari, e teste de novo.')}else gtTela()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   gt.i=setInterval(gtTela,1000);gtTela();
 };
-$('ok').onclick=()=>{if($('sum').classList.contains('ed')){anota();}atividades();desf=null;Mapa.fecha();const y=hy;abaH(y<0?'prog':'ativ');view('hist');evolucao();scrollTo(0,Math.max(0,y));hy=0};
+$('ok').onclick=()=>{setTimeout(()=>Nuvem.agenda(),0);if($('sum').classList.contains('ed')){anota();}atividades();desf=null;Mapa.fecha();const y=hy;abaH(y<0?'prog':'ativ');view('hist');evolucao();scrollTo(0,Math.max(0,y));hy=0};
 $('sair').onclick=()=>$('ok').click();{let u=0;addEventListener('scroll',()=>{const y=Math.max(0,scrollY),d=y-u;if(Math.abs(d)<6)return;u=y;$('sair').classList.toggle('some',d>0&&y>80)},{passive:true})}
 $('hv').onclick=e=>{const v=e.target.closest('button')?.dataset.h;if(v){abaH(v);evolucao(1)}};abaH('prog');
 $('hmais').onclick=()=>{hn+=10;atividades()};
@@ -885,7 +892,7 @@ $('gxf').onchange=async()=>{const F=$('gxf').files[0];if(!F)return;gxLimpa();
 };
 function importa(sub){
   if(!gx)return;const G=gx,k=G.km*1000/(G.C.at(-1)||1),ke=G.t/(G.T.at(-1)||1),marcas=q=>{const o=[];let j=1;for(let D=q;D<=G.km*1000+.5;D+=q){while(j<G.C.length&&G.C[j]*k<D-.01)j++;if(j>=G.C.length){o.push(Math.round(G.t*10)/10);break}const a=G.C[j-1]*k,b=G.C[j]*k;o.push(Math.round((G.T[j-1]+(G.T[j]-G.T[j-1])*(b>a?(D-a)/(b-a):1))*Math.min(1,ke)*10)/10)}return o};
-  if(sub)for(const h of G.tro){hist=hist.filter(x=>x!==h);try{Mapa.esquece(h.at);localStorage.removeItem('rota:'+h.at)}catch{}}
+  if(sub)for(const h of G.tro){hist=hist.filter(x=>x!==h);try{Mapa.esquece(h.at);localStorage.removeItem('rota:'+h.at);Nuvem.apaga(h.at)}catch{}}
   let at=Math.round(G.fim);while(hist.some(h=>h.at==at))at+=1000;const p5=marcas(500),h={at,d:new Date(at).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}),t:Math.round(G.t*10)/10,km:Math.round(G.km*1000)/1000,m:marcas(1000),...(p5.length>1?{p5}:{}),r:60,w:120,goal:G.km,add:true,imp:true,walk:G.walk,cri:Date.now()};
   gravaRota(at,G.P);hist.push(h);hist.sort((a,b)=>(b.at||0)-(a.at||0));save('hist',hist);gxLimpa();home();
   if(!txtRota(at))$('gxm').textContent='Importado, mas sem o mapa: o espaço do app no iPhone está cheio.';
@@ -959,7 +966,30 @@ $('add').onsubmit=e=>{e.preventDefault();const km=parseFloat($('akm').value.repl
 au.onplay=draw;au.onpause=()=>{parou=Date.now();if(s&&s.live&&quer&&!au.ended&&Date.now()-falando<10000)setTimeout(()=>{if(s&&quer&&au.paused)au.play().catch(()=>{})},250);draw()};au.onended=()=>{if(s)say('Os bipes acabaram. Encerre o treino.')};
 view('home');
 const old=load('sess2',null);if(old&&Date.now()-old.at<7.2e6){c={km:5,...old.c};s={...old,live:false};SPAN=vao();view('run');say('Treino interrompido. Toque em Continuar.')}
-home();draw();setInterval(draw,250);if(!s&&location.hash=='#exemplo')exemplo();
+// ---------- nuvem
+const nvDiz=(t,mal)=>{$('nvm').textContent=t;$('nvm').className=mal?'bad':'ok'};
+const nvPinta=()=>{const n=Nuvem.como();$('nv0').hidden=n.dentro||!$('nv2').hidden;$('nv1').hidden=!n.dentro;$('nvt').hidden=!n.dentro;$('nvt').className='tag'+(n.falta||n.erro?'':' a');$('nvt').textContent=n.rodando?'Salvando':n.erro=='rede'?'Sem internet':n.erro?'Atenção':n.falta?'Falta enviar':'Tudo salvo';
+  if(n.dentro){const q=n.em?new Date(n.em):null;$('nvp').textContent=`${n.email}. `+(n.erro&&n.erro!='rede'?n.erro:n.falta?'Seus dados estão no iPhone e sobem quando houver internet.':q?`Última atualização ${q.toDateString()==new Date().toDateString()?'às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'em '+q.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}.`:'')}
+  else if(n.email&&n.erro)nvDiz(n.erro,1)};
+const nvApp={
+  treinos:()=>hist.filter(h=>h.at).map(h=>({h,rota:txtRota(h.at)})),
+  estado:()=>({planos:plans,ativo,ajustes:pac0()}),
+  ocupado:()=>!!s||document.body.dataset.v=='sum'||!!(E&&mudou())||!!gx||!!bkp,
+  aplica(L,R,fora){const V=confere({app:'corre-5km',hist:L,planos:[],rotas:R});if(!V)return;const F=new Set(fora),M=new Map(hist.filter(h=>!F.has(h.at)).map(h=>[h.at,h]));for(const a of fora)try{Mapa.esquece(a);localStorage.removeItem('rota:'+a)}catch{}
+    for(const k in V.rotas)if(txtRota(+k)!=V.rotas[k])try{Mapa.esquece(+k);localStorage.setItem('rota:'+k,V.rotas[k])}catch{}
+    V.hist.forEach(h=>M.set(h.at,h));hist=[...M.values()].sort((a,b)=>(b.at||0)-(a.at||0));save('hist',hist);home()},
+  aplicaEstado(d,junta){const V=confere({app:'corre-5km',hist:[],planos:d?.planos,ativo:d?.ativo,ajustes:d?.ajustes});if(!V||!V.planos.length)return;const M=new Map(junta?plans.map(a=>[a.id,a]):[]);V.planos.forEach(a=>M.set(a.id,a));plans=[...M.values()];if(plans.some(a=>a.id==V.ativo))ativo=V.ativo;grava();for(const k of['warm','gps','voz','ct','p5'])if(typeof V.ajustes[k]=='boolean')c[k]=V.ajustes[k];c.ov='';E=null;home()}};
+const nvTenta=async(b,fz)=>{const t=b.textContent;b.disabled=true;b.textContent='Aguarde';nvDiz('');try{await fz()}catch(e){nvDiz(e.message,1)}finally{b.disabled=false;b.textContent=t;nvPinta()}};
+const nvPar=novo=>{const e=$('nve').value.trim().toLowerCase(),p=$('nvs').value;if(!/^\S+@\S+\.\S+$/.test(e)){nvDiz('Escreva um e-mail válido.',1);return}if(!p||novo&&p.length<8){nvDiz(novo?'Crie uma senha com pelo menos 8 caracteres.':'Escreva sua senha.',1);return}return[e,p]};
+$('nv0').onsubmit=e=>{e.preventDefault();const a=nvPar();if(a)nvTenta($('nvi'),async()=>{await Nuvem.entra(...a);$('nvs').value='';const n=Nuvem.como();home();nvDiz(n.erro?'Você entrou, mas ainda não deu para enviar tudo.':'Pronto! Seus treinos estão na nuvem.',!!n.erro)})};
+$('nvc').onclick=()=>{const a=nvPar(1);if(a)nvTenta($('nvc'),async()=>{const ok=await Nuvem.cria(...a);nvDiz(ok?'Conta criada.':'Enviamos um link para o seu e-mail. Abra o link, volte aqui e toque em Entrar.')})};
+$('nvq').onclick=()=>{const e=$('nve').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return nvDiz('Escreva seu e-mail acima primeiro.',1);nvTenta($('nvq'),async()=>{await Nuvem.esqueci(e);nvDiz('Se houver conta com esse e-mail, o link para criar outra senha chega em instantes.')})};
+$('nva').onclick=()=>{nvDiz('');Nuvem.sinc()};$('nvx').onclick=()=>duas($('nvx'),'Sair','Toque de novo',()=>{Nuvem.sai();home();nvDiz('Você saiu. Os treinos continuam neste iPhone.')});
+// volta dos links de e-mail (confirmar conta e trocar senha)
+{const q=new URLSearchParams(location.hash.slice(1)),tp=q.get('type'),tk=q.get('access_token');if(tk||q.get('error_description')){history.replaceState(null,'',location.pathname);setTimeout(()=>{abaH('ativ');view('hist');$('nuv').scrollIntoView({block:'center'})},50);
+  if(tk&&tp=='recovery'){$('nv0').hidden=true;$('nv2').hidden=false;$('nv2').onsubmit=e=>{e.preventDefault();const p=$('nvn').value;if(p.length<8)return nvDiz('Use pelo menos 8 caracteres.',1);nvTenta($('nv2').querySelector('button'),async()=>{await Nuvem.novaSenha(tk,p);$('nvn').value='';$('nv2').hidden=true;nvDiz('Senha trocada. Abra o app na tela de início e entre.')})}}
+  else if(tk)nvDiz('E-mail confirmado! Abra o app na tela de início e toque em Entrar.');else nvDiz('Esse link não vale mais. Peça outro.',1)}}
+home();draw();Nuvem.liga(nvApp,nvPinta);setInterval(draw,250);if(!s&&location.hash=='#exemplo')exemplo();
 }
 </script>
 </body>
