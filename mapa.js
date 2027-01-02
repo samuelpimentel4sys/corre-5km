@@ -13,9 +13,9 @@ const estilo=()=>({version:8,glyphs:OFM+'/fonts/{fontstack}/{range}.pbf',sources
   {id:'agua',type:'fill',source:'m','source-layer':'water',paint:{'fill-color':'#0a2530'}},
   {id:'rio',type:'line',source:'m','source-layer':'waterway',paint:{'line-color':'#0d2f3c','line-width':zw(10,.6,18,6)}},
   {id:'trilha',type:'line',source:'m','source-layer':'transportation',minzoom:14,filter:cl('path'),layout:{'line-cap':'round'},paint:{'line-color':'#31483a','line-width':zw(14,.8,18,2.5),'line-dasharray':[1.5,1.8]}},
-  via('rua',['minor','service'],'#1f2b24',[12,.5,15,3,18,14],{}),
+  via('rua',['minor','service'],'#26342b',[12,.5,15,3,18,14],{}),
   via('avenida0',['secondary','tertiary','primary','trunk','motorway'],'#0b110d',[10,1.6,15,9,18,28],{}),
-  via('avenida',['secondary','tertiary'],'#2a3a30',[10,.8,15,6,18,22],{}),
+  via('avenida',['secondary','tertiary'],'#314539',[10,.8,15,6,18,22],{}),
   via('principal',['primary','trunk','motorway'],'#3a5143',[8,.8,15,7.5,18,26],{}),
   {id:'trem',type:'line',source:'m','source-layer':'transportation',filter:cl('rail','transit'),paint:{'line-color':'#2b352f','line-width':1.2,'line-dasharray':[3,3]}},
   {id:'predio',type:'fill-extrusion',source:'m','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#1b2720','fill-extrusion-height':['coalesce',['get','render_height'],5],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.75}},
@@ -39,7 +39,7 @@ function degrade(){
 }
 const el=(c,h)=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e};
 const moldura=()=>{const c=$('map').classList.contains('cheio'),b=dados.X.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(dados.X[0],dados.X[0])),s=parseFloat(getComputedStyle($('mapui')).paddingTop)||0;
-  return[b,{padding:c?{top:s+80,bottom:110,left:46,right:84}:{top:s+52,bottom:74,left:40,right:92},maxZoom:17}]};
+  return[b,{padding:c?{top:s+80,bottom:110,left:46,right:84}:{top:s+52,bottom:98,left:40,right:92},maxZoom:17}]};
 const enquadra=an=>{const[b,o]=moldura();const t=dados.tres,c=map.cameraForBounds(b,{...o,pitch:t?50:0,bearing:t?-18:0});if(c)map.easeTo({center:c.center,zoom:c.zoom+(t?.35:0),pitch:t?50:0,bearing:t?-18:0,padding:{top:0,bottom:0,left:0,right:0},duration:an&&!calmo()?700:0})};
 function botoes(){const c=$('map').classList.contains('cheio'),u=(i,n)=>{$(i).innerHTML=`<svg class="i"><use href="#i-${n}"/></svg>`};u('mp-play',tocando?'pause':'play');$('mp-play').setAttribute('aria-label',tocando?'Parar replay':'Rever a corrida');u('mp-tela',c?'fecha':'amplia');$('mp-tela').setAttribute('aria-label',c?'Fechar mapa':'Ampliar mapa');$('mp-3d').setAttribute('aria-pressed',!!dados?.tres);$('mp-alvo').hidden=!c}
 function tela(c){
@@ -65,9 +65,9 @@ async function abre(d){
   const poe=()=>{if(eu!=vez||!map||map.getSource('rota'))return;const linha={type:'Feature',geometry:{type:'LineString',coordinates:dados.X}},lay={'line-cap':'round','line-join':'round'};
     map.addSource('rota',{type:'geojson',lineMetrics:true,data:linha});map.addSource('feito',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[]}}});const sob=map.getLayer('n-rua')?'n-rua':undefined;
     map.addLayer({id:'brilho',type:'line',source:'rota',layout:lay,paint:{'line-color':'#1fd15f','line-width':zw(11,10,17,26),'line-blur':zw(11,8,17,20),'line-opacity':.3}},sob);
-    map.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':zw(11,5,17,11)}},sob);
-    map.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':zw(11,3,17,7),...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},sob);
-    map.addLayer({id:'feito',type:'line',source:'feito',layout:lay,paint:{'line-color':'#eafff0','line-width':zw(11,3,17,7)}},sob);
+    map.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':zw(11,5.5,17,13)}},sob);
+    map.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':zw(11,3.5,17,9),...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},sob);
+    map.addLayer({id:'feito',type:'line',source:'feito',layout:lay,paint:{'line-color':'#eafff0','line-width':zw(11,3.5,17,9)}},sob);
     const X=dados.X,A=X[0],B=X.at(-1),perto=Math.hypot((A[0]-B[0])*Math.cos(A[1]*Math.PI/180),A[1]-B[1])*111195<150,poeM=(e,p,o={})=>new M.Marker({element:e,...o}).setLngLat(p).addTo(map);
     for(let k=1;k<=Math.floor(dados.km+.001);k++)if(dados.km*1000-k*1000>90&&dados.km<=25)poeM(el('mk-km',`<b>${k}</b>`),naDist(k*1000));
     poeM(el('mk-pt ini','<i></i>'),A,{offset:perto?[-14,0]:[0,0]});poeM(el('mk-pt fim','<svg class="i"><use href="#i-flag"/></svg>'),B,{offset:perto?[14,0]:[0,0]});
