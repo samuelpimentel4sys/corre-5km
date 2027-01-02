@@ -27,8 +27,8 @@ button{--c:10px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),c
 .campo{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:50px;margin:5px 0 0;padding:0 14px;border:0;--c:10px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));background:var(--fill);color:var(--ink);font:600 16px/1.2 "Chakra Petch",-apple-system,sans-serif;text-align:left;-webkit-appearance:none;appearance:none}
 .campo::placeholder{color:var(--mut);opacity:.75;font-weight:400}.campo:focus{outline:0;box-shadow:inset 0 -3px 0 var(--acc)}.campo .i{width:20px;height:20px;flex:none;color:var(--mut)}.campo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .campo.erro{box-shadow:inset 0 -3px 0 var(--bad)}
-#dp{width:100%;max-width:520px;margin:auto auto 0;border:0;padding:18px 16px calc(var(--bot) + 18px);background:var(--card);color:var(--ink);--c:18px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,0 100%,0 var(--c))}
-#dp::backdrop{background:#000a}#dp[open]{animation:sobe .18s ease-out}@keyframes sobe{from{transform:translateY(40px);opacity:0}}
+:is(#dp,#tro){width:100%;max-width:520px;margin:auto auto 0;border:0;padding:18px 16px calc(var(--bot) + 18px);background:var(--card);color:var(--ink);--c:18px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% 100%,0 100%,0 var(--c))}
+:is(#dp,#tro)::backdrop{background:#000a}:is(#dp,#tro)[open]{animation:sobe .18s ease-out}@keyframes sobe{from{transform:translateY(40px);opacity:0}}
 #dpg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:14px 0;text-align:center}#dpg span{font-size:13px;color:var(--mut);padding-bottom:2px}
 #dpg button{padding:0;min-height:46px;background:none;font-weight:600;--c:8px}#dpg button.hj{box-shadow:inset 0 -3px 0 var(--acc)}#dpg button[aria-pressed=true]{background:var(--acc);color:var(--on)}#dpg button:disabled{opacity:.3}
 #cta{position:fixed;inset:0;z-index:20;background:#070a08;color:#fff;display:grid;align-content:center;justify-items:center;gap:18px;font-size:20px;font-weight:600}#ctn{font-size:min(56vw,240px);color:#1fd15f}#cta button{background:#232c26;color:#fff;min-width:160px;min-height:52px}
@@ -69,6 +69,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 
 <style>
 #week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:18px;text-align:center}
+#week button{background:none;padding:0 0 2px;min-height:0;font-weight:400;clip-path:none}#week .s b{box-shadow:inset 0 0 0 3px var(--acc)}#trg button:disabled{opacity:.4;cursor:default}#trg [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-5px}#outro{display:flex;gap:8px;margin-top:12px}#outro[hidden]{display:none}#outro button{flex:1;padding:0 8px;font-size:15px}
 #week span{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
 #week b{display:grid;place-items:center;width:38px;height:38px;margin:auto;font-size:15px;font-weight:600}
 #week .t b{background:var(--ink);color:var(--bg)}#week .d b{background:var(--acc);color:var(--on)}
@@ -100,6 +101,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <p id="hmsg" role="status"></p>
 <section class="card">
 <div class="row"><h2 id="wt"></h2></div><p class="m" id="note"></p>
+<div id="outro"><button type="button" id="o-esc">Fazer o treino de outro dia</button><button type="button" id="o-vol" hidden>Voltar ao de hoje</button></div>
 <div id="facts"></div>
 <div class="prof" id="prof" aria-hidden="true"></div>
 <div id="steps"></div>
@@ -107,6 +109,7 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 <section class="card" id="meta"></section>
 </main>
 <div id="cta" hidden role="timer"><p>Prepare-se</p><b class="n" id="ctn">3</b><button type="button" id="ctx">Cancelar</button></div>
+<dialog id="tro" aria-labelledby="trt"><h3 id="trt">Qual treino você quer fazer hoje?</h3><p class="m" style="margin-top:4px">Claro: dia leve. Forte: dia mais longo.</p><div class="row" style="margin-top:12px"><button type="button" id="tr-" aria-label="Mês anterior">‹</button><b id="trm" aria-live="polite"></b><button type="button" id="tr+" aria-label="Próximo mês">›</button></div><div id="trg" style="margin:14px 0"></div><button type="button" id="trx" style="width:100%">Cancelar</button></dialog>
 <dialog id="dp" aria-labelledby="dpt"><p class="m" id="dpt"></p><div class="row" style="margin-top:8px"><button type="button" id="dp-" aria-label="Mês anterior">‹</button><h3 id="dpm" aria-live="polite"></h3><button type="button" id="dp+" aria-label="Próximo mês">›</button></div><div id="dpg"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" id="dph">Hoje</button><button type="button" id="dpx">Cancelar</button></div></dialog>
 <div id="barra"><button id="criar" class="pri"></button></div>
 <div id="start"><button id="go" class="pri">Iniciar treino</button></div>
@@ -130,11 +133,11 @@ body:not([data-v=run]):not([data-v=sum])::before{content:"";position:fixed;inset
 #dias button{padding:0;font-size:14px;--c:8px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}#dias button[aria-pressed=true]{background:var(--acc);color:var(--on)}
 .stp button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .stp.g{grid-template-columns:44px 78px 44px}
-#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
-#cal>span{font-size:13px;color:var(--mut);padding-bottom:4px}
-#cal button{padding:0;min-height:54px;background:var(--fill);display:grid;align-content:center;gap:2px;font-size:13px;font-weight:400;--c:8px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
-#cal button b{font-size:17px}#cal .r{background:var(--acc);color:var(--on)}#cal .w{background:var(--soft)}#cal .z{color:var(--mut)}
-#cal .ok2{background:var(--ink);color:var(--bg)}#cal .hj b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
+:is(#cal,#trg){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+:is(#cal,#trg)>span{font-size:13px;color:var(--mut);padding-bottom:4px}
+:is(#cal,#trg) button{padding:0;min-height:54px;background:var(--fill);display:grid;align-content:center;gap:2px;font-size:13px;font-weight:400;--c:8px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+:is(#cal,#trg) button b{font-size:17px}:is(#cal,#trg) .r{background:var(--acc);color:var(--on)}:is(#cal,#trg) .w{background:var(--soft)}:is(#cal,#trg) .z{color:var(--mut)}
+:is(#cal,#trg) .ok2{background:var(--ink);color:var(--bg)}:is(#cal,#trg) .hj b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px}
 .bar{height:12px;background:var(--fill);margin:12px 0 10px;position:relative}.bar i{display:block;height:100%;background:var(--acc);max-width:100%}.bar u{position:absolute;top:-4px;width:3px;height:20px;background:var(--ink)}
 </style>
 <main id="plan" class="tab">
@@ -493,6 +496,10 @@ const resumo=(P,Q)=>{const avg=Q.sum?Q.tt/Q.sum:0,df=Q.sum-Q.esp,hj=iso(new Date
 function home(){
   const now=new Date(),wd=(now.getDay()+6)%7,td=now.toDateString(),hj=iso(now),doneT=kmOn(now)>=1||hist.some(h=>h.prog?.ok&&new Date(h.at).toDateString()==td);
   A=plans.find(a=>a.id==ativo)||null;
+  if(c.ov!=td)c.tr=null;
+  if(!s&&c.tr){const t=c.tr;if(!A||A.id!=t.p){c.tr=null;c.ov=''}
+    // treino trocado foi feito: o dia escolhido recebe o que era de hoje e o resto do calendário fica igual
+    else if(kmOn(now)-t.a>=1){const b={};for(const d in A.base||{})if(d<hj)b[d]=A.base[d];Object.assign(b,t.s);if(t.h)b[t.x]=t.h;else delete b[t.x];A.base=b;grava();c.tr=null;c.ov=''}}
   if(!s&&(!A||A.fim<hj)){const z=plans.find(a=>a.ini<=hj&&a.fim>=hj);if(z){A=z;ativo=z.id;grava()}}
   if(!s&&ehP(A)){const F=fila(A,now);if(F.n&&iso(F.fim)!=A.fim){A.fim=iso(F.fim);grava()}}
   if(!s&&A&&!ehP(A)&&!A.base&&A.fim>=hj){const Z=schedule(A,now).sch;if(Object.keys(Z).length){A.base=Object.fromEntries(Object.entries(Z).map(([d,k])=>[iso(new Date(d)),k]));grava()}}
@@ -505,9 +512,10 @@ function home(){
   $('ttl').textContent=own?'Treino escolhido':doneT?'Feito por hoje':!A?'Sem plano ativo':!tem?'Plano concluído':A.ini>hj?'Plano começa em breve':!p0?'Dia de descanso':c.walk?'Caminhada de hoje':'Treino de hoje';
   $('wt').textContent=c.walk?`Caminhada de ${c.km} km`:`${c.km} km corre e caminha`;
   $('go').textContent=own||n==0||!tem?(c.walk?'Iniciar caminhada':'Iniciar treino'):'Treinar mesmo assim';
-  $('note').textContent=own?'Escolhido por você, só para hoje.':!tem?'Treino livre. Crie um plano na aba Plano.':n==0?(c.km<avgk&&c.km<4?'Dia curto: corra leve e poupe as pernas.':'Corra devagar, a ponto de conseguir falar.'):`Próximo treino: ${n>6?'dia '+dm(iso(day(now,n))):day(now,n).toLocaleDateString('pt-BR',{weekday:'long'})}`;
+  const tr=own&&c.tr;$('outro').hidden=!A||ehP(A)||A.ini>hj||!Object.keys(Q.sch).some(d=>new Date(d)>now);$('o-vol').hidden=!tr;$('o-esc').textContent=tr?'Escolher outro dia':'Fazer o treino de outro dia';
+  $('note').textContent=tr?`Treino do dia ${dm(tr.x)}. ${tr.h?`Quando você terminar, o dia ${dm(tr.x)} fica com os ${tr.h} km de hoje.`:`Quando você terminar, ele sai do dia ${dm(tr.x)}.`}`:own?'Escolhido por você, só para hoje.':!tem?'Treino livre. Crie um plano na aba Plano.':n==0?(c.km<avgk&&c.km<4?'Dia curto: corra leve e poupe as pernas.':'Corra devagar, a ponto de conseguir falar.'):`Próximo treino: ${n>6?'dia '+dm(iso(day(now,n))):day(now,n).toLocaleDateString('pt-BR',{weekday:'long'})}`;
   $('meta').hidden=!A;if(ehP(A))$('meta').innerHTML=`<div class="row"><h3>${titulo(A)}</h3><b class="n" style="font-size:22px">${A.passo||0}/${Q.S.length}</b></div>`+resP(A,Q);else if(A)$('meta').innerHTML=`<div class="row"><h3>${esc(titulo(A))}</h3><b class="n" style="font-size:22px">${one(Q.sum)}</b></div>`+resumo(A,Q);
-  $('week').innerHTML=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()-wd+i),done=kmOn(x)>=1;return`<div class="${done?'d':i==wd?'t':''}"><span>${d}</span><b>${done?'<svg class="i" style="width:20px;height:20px;stroke-width:3" aria-label="Feito"><use href="#i-check"/></svg>':x.getDate()}</b><i class="${planOf(x)?planOf(x)>=avgk?'r':'w':''}"></i></div>`}).join('');
+  $('week').innerHTML=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{const x=new Date(now.getFullYear(),now.getMonth(),now.getDate()-wd+i),done=kmOn(x)>=1;const pd=!ehP(B)&&!done&&i>wd&&planOf(x);return`<button type="button" data-d="${iso(x)}" ${pd||i==wd&&c.tr?'':'disabled'} aria-label="${x.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric'})}${done?', feito':planOf(x)?`, ${planOf(x)} km`:''}${pd?', fazer hoje':''}" class="${done?'d':i==wd?'t':''} ${c.tr?.x==iso(x)?'s':''}"><span>${d}</span><b>${done?'<svg class="i" style="width:20px;height:20px;stroke-width:3" aria-label="Feito"><use href="#i-check"/></svg>':x.getDate()}</b><i class="${planOf(x)?planOf(x)>=avgk?'r':'w':''}"></i></button>`}).join('');
   $('facts').innerHTML=(c.walk?[[c.km*10+' min','duração'],['livre','pace'],[c.km+' km','distância']]:[[Math.round(GOAL*c.km/60+(c.warm?5:0))+' min','duração'],[f(GOAL),'pace médio'],[f(lim(c.km)),'limite']]).map(a=>`<div><b class="n">${a[0]}</b><span class="m">${a[1]}</span></div>`).join('');
   $('prof').innerHTML=prof(c.r,c.w,c.warm);
   $('steps').innerHTML=c.walk?'<div class="step"><u class="w"></u><span>Caminhar sem parar</span><span class="m">passo confortável</span></div>':(c.warm?'<div class="step"><u class="a"></u><span>Aquecer 5:00</span><span class="m">caminhada leve</span></div>':'')+`<div class="step"><u></u><span>Correr ${f(c.r)}</span><span class="m">${f(p)} /km</span></div><div class="step"><u class="w"></u><span>Caminhar ${f(c.w)}</span><span class="m">${f(WP)} /km</span></div><p class="m" style="padding-top:4px">Repete até fechar ${c.km} km. Na esteira: ${(3600/p).toFixed(1).replace('.',',')} e ${(3600/WP).toFixed(1).replace('.',',')} km/h.</p>`;
@@ -665,7 +673,7 @@ function planos(){
   const m1=new Date(a.getFullYear(),a.getMonth(),1),m2=new Date(b.getFullYear(),b.getMonth(),1),hjm=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   if(!mesV)mesV=hjm;if(mesV<m1)mesV=m1;if(mesV>m2)mesV=m2;const y=mesV.getFullYear(),mo=mesV.getMonth();
   $('mes').textContent=mesV.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});$('m-').style.visibility=mesV>m1?'':'hidden';$('m+').style.visibility=mesV<m2?'':'hidden';
-  $('cal').innerHTML=['S','T','Q','Q','S','S','D'].map(a=>`<span>${a}</span>`).join('')+'<span></span>'.repeat((mesV.getDay()+6)%7)+Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{const x=new Date(y,mo,i+1),q=Q.sch[x.toDateString()]||0,dentro=x>=a&&x<=b,k=dentro?kmOn(x):0,ok=k>=1;return`<button data-p="${ok?'':q||''}" ${dentro?'':'style="opacity:.35"'} class="${ok?'ok2':q?q>=Q.med?'r':'w':'z'} ${iso(x)==hj?'hj':''}" aria-label="Dia ${i+1}: ${ok?`feito, ${one(k)} km`:q?q+' km':'sem treino'}"><b>${i+1}</b>${ok?one(k):q?q+' km':'–'}</button>`}).join('');
+  $('cal').innerHTML=['S','T','Q','Q','S','S','D'].map(a=>`<span>${a}</span>`).join('')+'<span></span>'.repeat((mesV.getDay()+6)%7)+Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>{const x=new Date(y,mo,i+1),q=Q.sch[x.toDateString()]||0,dentro=x>=a&&x<=b,k=dentro?kmOn(x):0,ok=k>=1;return`<button data-p="${ok?'':q||''}" data-d="${iso(x)}" ${dentro?'':'style="opacity:.35"'} class="${ok?'ok2':q?q>=Q.med?'r':'w':'z'} ${iso(x)==hj?'hj':''}" aria-label="Dia ${i+1}: ${ok?`feito, ${one(k)} km`:q?q+' km':'sem treino'}"><b>${i+1}</b>${ok?one(k):q?q+' km':'–'}</button>`}).join('');
   const mu=mudou();$('criar').textContent=novo?'Criar plano':mu?'Salvar alterações':'Tudo salvo';$('criar').disabled=!mu;$('desc').hidden=novo||!mu;$('volta').textContent='‹ Planos';$('usar').hidden=novo||mu||P.id==ativo||P.fim<hj;$('apaga').hidden=novo;$('apaga').textContent='Excluir plano';
 }
 const DUR=[['1 semana',7],['1 mês',0,1],['2 meses',0,2],['3 meses',0,3]],fimDe=(a,i)=>{const[,d,m]=DUR[i];if(!m)return day(a,d-1);const t=new Date(a.getFullYear(),a.getMonth()+m,1),u=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();return day(new Date(t.getFullYear(),t.getMonth(),Math.min(a.getDate(),u+1)),-1)};
@@ -741,6 +749,22 @@ function gpx(){
 }
 
 $('exp').onclick=gpx;
+// fazer hoje o treino de outro dia do plano
+function escolhe(t){
+  const n=new Date(),hj=iso(n);if(!A||ehP(A))return;c.ov='';c.tr=null;if(t&&t>hj){const sc=schedule(A,n).sch,q=sc[dia(t).toDateString()];if(q){const S=Object.fromEntries(Object.entries(sc).map(([d,k])=>[iso(new Date(d)),k]));c.tr={p:A.id,x:t,h:S[hj]||0,a:kmOn(n),s:S};c.km=q;c.ov=n.toDateString()}}
+  home();view('home');scrollTo(0,0);
+}
+let trM=null;
+function trPinta(){
+  const n=new Date(),hj=iso(n),y=trM.getFullYear(),m=trM.getMonth(),Q=schedule(A,n);$('trm').textContent=trM.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  $('tr-').style.visibility=new Date(y,m,1)>n?'':'hidden';$('tr+').style.visibility=iso(new Date(y,m+1,1))<=A.fim?'':'hidden';
+  $('trg').innerHTML=['S','T','Q','Q','S','S','D'].map(a=>`<span>${a}</span>`).join('')+'<span></span>'.repeat((trM.getDay()+6)%7)+Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{const x=new Date(y,m,i+1),t=iso(x),q=t>=hj&&Q.sch[x.toDateString()]||0,ok=kmOn(x)>=1;return`<button type="button" data-d="${t}" ${q?'':'disabled'} class="${ok?'ok2':q?q>=Q.med?'r':'w':'z'} ${t==hj?'hj':''}" aria-pressed="${(c.tr?.x||hj)==t&&!!q}" aria-label="Dia ${i+1}: ${ok?'feito':q?q+' km':'sem treino'}"><b>${i+1}</b>${ok?one(kmOn(x)):q?q+' km':'–'}</button>`}).join('');
+}
+$('o-esc').onclick=()=>{const d=c.tr?dia(c.tr.x):new Date();trM=new Date(d.getFullYear(),d.getMonth(),1);trPinta();$('tro').showModal()};$('o-vol').onclick=()=>escolhe('');
+$('trg').onclick=e=>{const t=e.target.closest('button')?.dataset.d;if(t){$('tro').close();escolhe(t)}};
+$('tr-').onclick=()=>{trM=new Date(trM.getFullYear(),trM.getMonth()-1,1);trPinta()};$('tr+').onclick=()=>{trM=new Date(trM.getFullYear(),trM.getMonth()+1,1);trPinta()};$('trx').onclick=()=>$('tro').close();
+$('tro').onclick=e=>{if(e.target==$('tro')){const z=$('tro').getBoundingClientRect();if(e.clientY<z.top||e.clientX<z.left||e.clientX>z.right)$('tro').close()}};
+$('week').onclick=e=>{const t=e.target.closest('button')?.dataset.d;if(t)escolhe(c.tr?.x==t?'':t)};
 $('go').onclick=()=>{gtPara();contagem()};
 $('ctx').onclick=()=>ctg?.fim(false);
 $('pause').onclick=()=>{if(!s.live)begin();else if(au.paused)play();else{sleep();draw()}};
@@ -905,7 +929,7 @@ $('apaga').onclick=()=>{if($('apaga').textContent!='Toque de novo para excluir')
 for(const k of['voz','ct','p5'])$(k).onclick=()=>{c[k]=c[k]===false;home()};
 $('vt').onclick=()=>{destrava();if(!temVoz())return say('Este navegador não tem voz.');diz('Quilômetro 1 em 8 e 40. 14 segundos de folga.')};
 $('warm').onclick=()=>{c.warm=!c.warm;home()};$('gps').onclick=()=>{c.gps=!c.gps;home()};
-$('cal').onclick=e=>{const q=+e.target.closest('button')?.dataset.p;if(q&&E.id==ativo&&!mudou()){c.km=q;c.ov=new Date().toDateString();home();view('home')}};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(+b?.dataset.p&&E.id==ativo&&!mudou())escolhe(b.dataset.d)};
 $('aday').value=iso(new Date());
 $('add').onsubmit=e=>{e.preventDefault();const km=parseFloat($('akm').value.replace(',','.')),q=$('amin').value.trim().split(/[:.,]/).map(Number),t=q.length==3?q[0]*3600+q[1]*60+q[2]:q[0]*60+(q[1]||0),[Y,M,d]=$('aday').value.split('-').map(Number),x=new Date(Y,M-1,d,12);
   const e1=!(km>0&&km<=100),e2=!(t>0)||!e1&&(t/km<120||t/km>2400);$('akm').classList.toggle('erro',e1);$('amin').classList.toggle('erro',e2);$('amsg').className=e1||e2?'bad':'m';if(e1||e2||isNaN(x))return $('amsg').textContent=e1?'Confira a distância, em km. Exemplo: 3,01.':`Confira o tempo.${!e1&&t>0?` Daria ${f(t/km)} por km.`:' Exemplo: 23:59.'}`;
