@@ -29,12 +29,12 @@ const carrega=()=>lib||(lib=new Promise((ok,er)=>{const l=document.createElement
 const calmo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // posição a uma distância (m) ou a um tempo (s) do percurso
 const acha=(V,x)=>{let a=0,b=V.length-1;while(b-a>1){const m=a+b>>1;V[m]<=x?a=m:b=m}return[a,V[b]>V[a]?Math.min(1,Math.max(0,(x-V[a])/(V[b]-V[a]))):0]};
-const em=(i,k)=>{const{X}=dados,a=X[i],b=X[Math.min(i+1,X.length-1)];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]},naDist=m=>em(...acha(dados.C,m));
+const em=(i,k,{X}=dados)=>{const a=X[i],b=X[Math.min(i+1,X.length-1)];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]},naDist=(m,d=dados)=>em(...acha(d.C,m),d);
 // lento escuro, rápido claro: a mesma cor verde, do escuro ao quase branco
 const RAMPA=[[0,[18,104,55]],[.5,[31,209,95]],[1,[226,255,234]]];
 const cor=v=>{v=Math.min(1,Math.max(0,v));const i=v<.5?0:1,[a,A]=RAMPA[i],[b,B]=RAMPA[i+1],k=(v-a)/(b-a);return`rgb(${A.map((x,j)=>Math.round(x+(B[j]-x)*k)).join(',')})`};
-function degrade(){
-  const{pace,km}=dados,v=pace.map(a=>a[1]).sort((a,b)=>a-b),r=v[Math.floor(v.length*.08)],l=v[Math.floor(v.length*.92)];dados.r=r;dados.l=l;
+function degrade(d=dados){
+  const{pace,km}=d,v=pace.map(a=>a[1]).sort((a,b)=>a-b),r=v[Math.floor(v.length*.08)],l=v[Math.floor(v.length*.92)];d.r=r;d.l=l;
   const o=['interpolate',['linear'],['line-progress']];let u=-1;for(const[x,p]of pace){const k=Math.min(1,x/km);if(k<=u)continue;u=k;o.push(k,cor(l-r<15?.5:(l-p)/(l-r)))}return o.length>6?o:'#1fd15f';
 }
 const el=(c,h)=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e};
@@ -66,10 +66,11 @@ async function abre(d){
     map.addSource('rota',{type:'geojson',lineMetrics:true,data:linha});map.addSource('feito',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[]}}});const sob=map.getLayer('n-rua')?'n-rua':undefined;
     map.addLayer({id:'brilho',type:'line',source:'rota',layout:lay,paint:{'line-color':'#1fd15f','line-width':zw(11,10,17,26),'line-blur':zw(11,8,17,20),'line-opacity':.3}},sob);
     map.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':zw(11,5.5,17,13)}},sob);
+    if(dados.rapido){const{de,ate}=dados.rapido,i=acha(dados.C,de)[0]+1,j=acha(dados.C,ate)[0];map.addSource('melhor',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[naDist(de),...dados.X.slice(i,j+1),naDist(ate)]}}});map.addLayer({id:'melhor',type:'line',source:'melhor',layout:lay,paint:{'line-color':'#fff','line-width':zw(11,6.5,17,14)}},sob)}
     map.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':zw(11,3.5,17,9),...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},sob);
     map.addLayer({id:'feito',type:'line',source:'feito',layout:lay,paint:{'line-color':'#eafff0','line-width':zw(11,3.5,17,9)}},sob);
-    const X=dados.X,A=X[0],B=X.at(-1),perto=Math.hypot((A[0]-B[0])*Math.cos(A[1]*Math.PI/180),A[1]-B[1])*111195<150,poeM=(e,p,o={})=>new M.Marker({element:e,...o}).setLngLat(p).addTo(map);
-    for(let k=1;k<=Math.floor(dados.km+.001);k++)if(dados.km*1000-k*1000>90&&dados.km<=25)poeM(el('mk-km',`<b>${k}</b>`),naDist(k*1000));
+    const X=dados.X,A=X[0],B=X.at(-1),perto=Math.hypot((A[0]-B[0])*Math.cos(A[1]*Math.PI/180),A[1]-B[1])*111195<150,longe=(p,q,n)=>{const a=map.project(p),b=map.project(q);return Math.hypot(a.x-b.x,a.y-b.y)>n},livre=p=>longe(p,A,perto?36:27)&&longe(p,B,perto?36:27),poeM=(e,p,o={})=>new M.Marker({element:e,...o}).setLngLat(p).addTo(map);
+    for(let k=1;k<=Math.floor(dados.km+.001);k++)if(dados.km<=25&&livre(naDist(k*1000)))poeM(el('mk-km',`<b>${k}</b>`),naDist(k*1000));
     poeM(el('mk-pt ini','<i></i>'),A,{offset:perto?[-14,0]:[0,0]});poeM(el('mk-pt fim','<svg class="i"><use href="#i-flag"/></svg>'),B,{offset:perto?[14,0]:[0,0]});
     if(dados.rapido)poeM(el('mk-md',dados.rapido.svg),naDist(dados.rapido.meio),{anchor:'bottom',offset:[0,4]});
     mk=poeM(el('mk-eu','<i></i>'),A);mk.getElement().style.visibility='hidden';
@@ -79,11 +80,46 @@ async function abre(d){
   if(map.isStyleLoaded())poe();else map.once('styledata',()=>{const t=()=>{if(eu!=vez||!map)return;try{poe()}catch{setTimeout(t,80)}};t()});
 }
 function fecha(){vez++;if(tocando){cancelAnimationFrame(tocando);clearTimeout(tocando);tocando=0}$('mp-info').hidden=true;$('map').classList.remove('pronto','cheio');document.documentElement.style.overflow='';mk=null;if(map){try{map.remove()}catch{}map=null}}
+// Miniaturas da lista: um único mapa escondido desenha cada percurso, vira imagem e fica guardado no aparelho
+const MV='mini-1-',prontas={},fila=[];let mm=null,ocupado=false,fimMini=0,falhou=false;
+const poeMini=at=>{for(const e of document.querySelectorAll(`[data-mapa="${at}"]`))if(!e.querySelector('img')){const i=new Image;i.alt='';i.src=prontas[at];i.decode().catch(()=>{}).then(()=>{if(!e.querySelector('img')){e.append(i);requestAnimationFrame(()=>requestAnimationFrame(()=>i.classList.add('on')))}})}};
+const cofre=()=>window.caches?caches.open('mapas'):Promise.reject();
+function oito(x,c,l,r,cor){x.beginPath();[[-l+r,-l],[l-r,-l],[l,-l+r],[l,l-r],[l-r,l],[-l+r,l],[-l,l-r],[-l,-l+r]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](c.x+a,c.y+b));x.closePath();x.fillStyle=cor;x.fill()}
+async function desenha(d,W,H){
+  const M=await carrega();await document.fonts?.load('700 13px "Chakra Petch"').catch(()=>{});
+  if(!mm){const c=document.createElement('div');c.style.cssText=`position:fixed;left:-3000px;top:0;width:${W}px;height:${H}px`;c.setAttribute('aria-hidden','true');c.inert=true;document.body.append(c);
+    try{mm=new M.Map({container:c,style:estilo(),center:[d.P[0][1],d.P[0][0]],zoom:14,interactive:false,attributionControl:false,preserveDrawingBuffer:true,pixelRatio:2,fadeDuration:0})}catch(e){c.remove();throw e}
+    mm.on('error',e=>{if(e.tile||e.sourceId)falhou=true});await Promise.race([new Promise(ok=>mm.once('load',ok)),new Promise((_,no)=>setTimeout(no,15000))])}
+  falhou=false;const X=d.X=d.P.map(a=>[a[1],a[0]]),g=degrade(d),lay={'line-cap':'round','line-join':'round'};
+  for(const i of['rota','borda'])if(mm.getLayer(i))mm.removeLayer(i);if(mm.getSource('rota'))mm.removeSource('rota');
+  const b=X.reduce((b,p)=>b.extend(p),new M.LngLatBounds(X[0],X[0]));mm.jumpTo(mm.cameraForBounds(b,{padding:{top:26,bottom:28,left:34,right:34},maxZoom:16.5}));
+  mm.addSource('rota',{type:'geojson',lineMetrics:true,data:{type:'Feature',geometry:{type:'LineString',coordinates:X}}});
+  mm.addLayer({id:'borda',type:'line',source:'rota',layout:lay,paint:{'line-color':'#050806','line-width':7.5}},'n-rua');mm.addLayer({id:'rota',type:'line',source:'rota',layout:lay,paint:{'line-width':4.5,...(typeof g=='string'?{'line-color':g}:{'line-gradient':g})}},'n-rua');
+  await Promise.race([new Promise(ok=>mm.once('idle',ok)),new Promise((_,no)=>setTimeout(no,15000))]);if(falhou)throw 0;
+  const o=document.createElement('canvas'),x=o.getContext('2d');o.width=W*2;o.height=H*2;x.drawImage(mm.getCanvas(),0,0,o.width,o.height);x.scale(2,2);x.textAlign='center';x.textBaseline='middle';
+  if(d.km<=12)for(let k=1;k<=Math.floor(d.km+.001);k++){const p=mm.project(naDist(k*1000,d));if([X[0],X.at(-1)].some(q=>{q=mm.project(q);return Math.hypot(q.x-p.x,q.y-p.y)<27}))continue;oito(x,p,9,3,'#fff');x.fillStyle='#0b120d';x.font='700 12px "Chakra Petch",sans-serif';x.fillText(k,p.x,p.y+.5)}
+  const a=mm.project(X[0]),z=mm.project(X.at(-1)),pt=Math.hypot(a.x-z.x,a.y-z.y)<16?9:0;
+  z.x+=pt;oito(x,z,9,3,'#fff');oito(x,z,6,2,'#0b120d');a.x-=pt;oito(x,a,9,3,'#fff');oito(x,a,6,2,'#15a84b');
+  x.font='10px -apple-system,sans-serif';x.textAlign='right';const t='OpenFreeMap © OpenMapTiles, OpenStreetMap',w=x.measureText(t).width;x.fillStyle='#0b120dcc';x.fillRect(W-w-12,H-16,w+12,16);x.fillStyle='#b9c8be';x.fillText(t,W-6,H-7.5);
+  return new Promise((ok,no)=>o.toBlob(b=>b?ok(b):no(),'image/jpeg',.86));
+}
+async function anda(){
+  if(ocupado)return;ocupado=true;clearTimeout(fimMini);
+  while(fila.length){const{at,dar,W,H}=fila.shift();if(prontas[at]){poeMini(at);continue}
+    try{const k=MV+at,c=await cofre().catch(()=>null),v=await c?.match(k);let b=v&&await v.blob();if(!b){const d=dar(at);if(!d)continue;b=await desenha(d,W,H);c?.put(k,new Response(b)).catch(()=>{})}prontas[at]=URL.createObjectURL(b);poeMini(at)}catch{if(!mm)fila.length=0}} // sem internet ou WebGL fica o traçado simples
+  ocupado=false;fimMini=setTimeout(()=>{if(mm&&!ocupado){const c=mm.getContainer();mm.remove();c.remove();mm=null}},3000);
+}
+let olho=null;
+function minis(raiz,dar){
+  olho?.disconnect();olho=new IntersectionObserver(L=>{for(const l of L)if(l.isIntersecting){olho.unobserve(l.target);const at=l.target.dataset.mapa;if(!fila.some(a=>a.at==at))fila.push({at,dar,W:Math.round(l.target.clientWidth),H:l.target.clientHeight})}anda()},{rootMargin:'300px'});
+  for(const e of raiz.querySelectorAll('[data-mapa]')){const at=e.dataset.mapa;if(prontas[at]){const i=new Image;i.alt='';i.src=prontas[at];i.className='on';e.append(i)}else olho.observe(e)}
+}
+const esquece=at=>{if(prontas[at])URL.revokeObjectURL(prontas[at]);delete prontas[at];cofre().then(c=>c.delete(MV+at)).catch(()=>{})};
 document.addEventListener('DOMContentLoaded',()=>{
   $('mp-play').onclick=toca;$('mp-tela').onclick=()=>tela(!$('map').classList.contains('cheio'));$('mp-alvo').onclick=()=>map&&enquadra(true);
   $('mp-3d').onclick=()=>{if(!map)return;dados.tres=!dados.tres;enquadra(true);botoes()};
   $('mapgl').addEventListener('click',e=>{if(!$('map').classList.contains('cheio')&&!e.target.closest('.maplibregl-ctrl'))tela(true)});
   document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('map').classList.contains('cheio'))tela(false)});
 });
-return{abre,fecha,marca:m=>{if(!tocando)marca(m)}};
+return{abre,fecha,minis,esquece,marca:m=>{if(!tocando)marca(m)}};
 })();
